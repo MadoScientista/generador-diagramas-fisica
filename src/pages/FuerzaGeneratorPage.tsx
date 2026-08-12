@@ -1,0 +1,151 @@
+import { useState, useMemo, useCallback } from 'react';
+import { useDiagramControls } from '../hooks/useDiagramControls.ts';
+import { useFuerzaDiagram } from '../hooks/useFuerzaDiagram.ts';
+import { DiagramDataCardFuerza } from '../ui/components/form/DiagramDataCardFuerza.tsx';
+import { DiagramControlsCardFuerza } from '../ui/components/form/DiagramControlsCardFuerza.tsx';
+import { DiagramAppearanceCard } from '../ui/components/form/DiagramAppearanceCard.tsx';
+import { CollapsibleCard } from '../ui/components/shared/CollapsibleCard.tsx';
+import { DiagramSection, type ScenarioTab } from '../ui/components/diagram/DiagramSection.tsx';
+import { FrictionVsAppliedForceGraph } from '../ui/components/diagram/graphs/FrictionVsAppliedForceGraph.tsx';
+import type { CharacterType } from '../core/types.ts';
+import type { ScenarioId } from '../modules/fuerza/types.ts';
+import { defaultControlsFor } from '../modules/fuerza/types.ts';
+
+const DEFAULT_SCENARIO: ScenarioId = 'superficie-horizontal';
+
+const SCENARIO_TABS: ScenarioTab[] = [
+  { id: 'superficie-horizontal', label: 'Suelo' },
+  { id: 'cuerpo-colgado', label: 'Vertical' },
+  { id: 'plano-inclinado', label: 'Plano inclinado' },
+  { id: 'poleas', label: 'Poleas' },
+];
+
+export function FuerzaGeneratorPage() {
+  const [scenario, setScenario] = useState<ScenarioId>(DEFAULT_SCENARIO);
+  const { controls, handleControlChange, resetControls } = useDiagramControls(
+    defaultControlsFor(DEFAULT_SCENARIO)
+  );
+
+  const [character, setCharacter] = useState<CharacterType>('square');
+  const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
+
+  const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'apariencia') => {
+    setOpenCard((prev) => (prev === card ? null : card));
+  }, []);
+
+  const handleScenarioChange = useCallback(
+    (next: ScenarioId) => {
+      setScenario(next);
+      resetControls(defaultControlsFor(next));
+    },
+    [resetControls]
+  );
+
+  const {
+    values,
+    resolvedValues,
+    units,
+    result,
+    handleChange,
+    handleGChange,
+    handleUnitChange,
+    clearAll,
+  } = useFuerzaDiagram(controls, scenario, character);
+
+  const physicalZeros = useMemo(() => {
+    if (!resolvedValues) return undefined;
+    return {
+      P: resolvedValues.P === 0,
+      N: resolvedValues.N === 0,
+      F: resolvedValues.F === 0,
+      fr: resolvedValues.fr === 0,
+      T: resolvedValues.T === 0,
+      sumF: resolvedValues.sumF === 0,
+      a: resolvedValues.a === 0,
+      Px: resolvedValues.Px === 0,
+      Py: resolvedValues.Py === 0,
+    };
+  }, [resolvedValues]);
+
+  const frictionGraphSvg = useMemo(() => {
+    if (scenario !== 'superficie-horizontal') return null;
+    return FrictionVsAppliedForceGraph({
+      N: resolvedValues?.N ?? null,
+      muS: resolvedValues?.muS ?? null,
+      muK: resolvedValues?.muK ?? null,
+      F: resolvedValues?.F ?? null,
+      fr: resolvedValues?.fr ?? null,
+      FUnit: units.FUnit,
+    });
+  }, [scenario, resolvedValues, units.FUnit]);
+
+  const graphs = useMemo(() => {
+    if (scenario !== 'superficie-horizontal' || frictionGraphSvg === null) return [];
+    return [
+      {
+        id: 'fr-vs-f',
+        title: 'Fuerza de roce vs Fuerza aplicada',
+        svg: frictionGraphSvg,
+        filename: 'fuerza-roce-vs-fuerza-aplicada.svg',
+      },
+    ];
+  }, [scenario, frictionGraphSvg]);
+
+  const isPlaceholderScenario = scenario === 'poleas';
+
+  const handleClear = () => {
+    clearAll();
+    setScenario(DEFAULT_SCENARIO);
+    setCharacter('square');
+    resetControls(defaultControlsFor(DEFAULT_SCENARIO));
+  };
+
+  return (
+    <div className="generator-page fuerza-page">
+      <section className="input-section">
+        <CollapsibleCard title="Datos del diagrama" open={openCard === 'datos'} onToggle={() => handleToggleCard('datos')}>
+          <DiagramDataCardFuerza
+            scenario={scenario}
+            values={values}
+            units={units}
+            onValueChange={handleChange}
+            onGChange={handleGChange}
+            onUnitChange={handleUnitChange}
+            onClear={handleClear}
+            showTitle={false}
+          />
+        </CollapsibleCard>
+        <CollapsibleCard title="Elementos del diagrama" open={openCard === 'elementos'} onToggle={() => handleToggleCard('elementos')}>
+          <DiagramControlsCardFuerza
+            controls={controls}
+            onControlChange={handleControlChange}
+            scenario={scenario}
+            physicalZeros={physicalZeros}
+            showTitle={false}
+          />
+        </CollapsibleCard>
+        <CollapsibleCard title="Apariencia del diagrama" open={openCard === 'apariencia'} onToggle={() => handleToggleCard('apariencia')}>
+          <DiagramAppearanceCard
+            character={character}
+            onCharacterChange={setCharacter}
+          />
+        </CollapsibleCard>
+      </section>
+
+      <section className="diagram-section diagram-section--stretch">
+        <DiagramSection
+          svg={isPlaceholderScenario ? null : result.svg}
+          error={isPlaceholderScenario ? null : result.error}
+          errorDetail={isPlaceholderScenario ? null : result.errorDetail}
+          diagramFilename="diagrama-fuerza.svg"
+          graphs={graphs}
+          scenarioTabs={SCENARIO_TABS}
+          activeScenario={scenario}
+          onScenarioChange={(id) => handleScenarioChange(id as ScenarioId)}
+          placeholder={isPlaceholderScenario ? 'El escenario Poleas esta en construccion y aparecera pronto.' : undefined}
+          noGraphsMessage="No hay graficos disponibles para este escenario."
+        />
+      </section>
+    </div>
+  );
+}

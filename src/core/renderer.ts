@@ -104,15 +104,53 @@ function renderVector(node: PositionedNode): string {
   const { position, boundingBox } = node;
   const startX = position.x;
   const startY = position.y;
-  const w = boundingBox.width;
+  const rotation = node.rotation;
   const arrowSize = 10;
-  const dir = w >= 0 ? 1 : -1;
-  const endX = startX + w;
-  const baseX = endX - dir * arrowSize;
 
-  return `
+  if (rotation === 0) {
+    const w = boundingBox.width;
+    const dir = w >= 0 ? 1 : -1;
+    const endX = startX + w;
+    const baseX = endX - dir * arrowSize;
+
+    return `
     <line x1="${startX}" y1="${startY}" x2="${baseX}" y2="${startY}" stroke="black" stroke-width="2.5" />
     <polygon points="${endX},${startY} ${endX - dir * arrowSize},${startY - arrowSize / 2} ${endX - dir * arrowSize},${startY + arrowSize / 2}" fill="black" />`;
+  }
+
+  const length = Math.abs(boundingBox.width) || arrowSize * 8;
+  const rad = (rotation * Math.PI) / 180;
+  const cosR = Math.cos(rad);
+  const sinR = Math.sin(rad);
+  const tipX = startX + length * cosR;
+  const tipY = startY + length * sinR;
+  const baseX = tipX - arrowSize * cosR;
+  const baseY = tipY - arrowSize * sinR;
+  const px = -sinR;
+  const py = cosR;
+  const h = arrowSize / 2;
+  const tri = `${tipX},${tipY} ${baseX + px * h},${baseY + py * h} ${baseX - px * h},${baseY - py * h}`;
+
+  return `
+    <line x1="${startX}" y1="${startY}" x2="${baseX}" y2="${baseY}" stroke="black" stroke-width="2.5" />
+    <polygon points="${tri}" fill="black" />`;
+}
+
+function renderSurface(node: PositionedNode): string {
+  const { position, boundingBox } = node;
+  const x = position.x;
+  const y = position.y;
+  const w = boundingBox.width;
+  const rotation = node.rotation || 0;
+
+  if (rotation === 0) {
+    return `
+    <line x1="${x}" y1="${y}" x2="${x + w}" y2="${y}" stroke="black" stroke-width="2" />`;
+  }
+
+  const cx = x + w / 2;
+  return `
+    <line x1="${x}" y1="${y}" x2="${x + w}" y2="${y}" stroke="black" stroke-width="2" transform="rotate(${rotation} ${cx} ${y})" />`;
 }
 
 function renderDisplacementArrow(node: PositionedNode): string {
@@ -192,6 +230,9 @@ export function render(layoutScene: LayoutScene): string {
     switch (pn.node.type) {
       case 'ground':
         elements.push(renderGround(pn));
+        break;
+      case 'surface':
+        elements.push(renderSurface(pn));
         break;
       case 'axis':
         elements.push(renderAxis(pn));

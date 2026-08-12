@@ -1,0 +1,163 @@
+import type { ForceUnit, MassUnit, AccelerationUnit } from '../../core/units.ts';
+import type { CharacterType } from '../../core/types.ts';
+
+export type ScenarioId =
+  | 'superficie-horizontal'
+  | 'cuerpo-colgado'
+  | 'plano-inclinado'
+  | 'poleas';
+
+export type FuerzaFieldKey = 'm' | 'F' | 'muK' | 'muS' | 'theta' | 'a';
+
+export type FuerzaElementId = 'P' | 'N' | 'F' | 'fr' | 'T' | 'sumF' | 'a' | 'Px' | 'Py';
+
+export interface ElementControls {
+  showLabel: boolean;
+  showValue: boolean;
+  showVector?: boolean;
+}
+
+export type FuerzaDiagramControls = Record<FuerzaElementId, ElementControls>;
+
+export interface FuerzaScenarioInfo {
+  id: ScenarioId;
+  label: string;
+  description: string;
+  requiredFields: FuerzaFieldKey[];
+  rows: FuerzaElementId[];
+  placeholder?: boolean;
+}
+
+export const SCENARIO_IDS: ScenarioId[] = [
+  'superficie-horizontal',
+  'cuerpo-colgado',
+  'plano-inclinado',
+  'poleas',
+];
+
+export const FUERZA_SCENARIOS: Record<ScenarioId, FuerzaScenarioInfo> = {
+  'superficie-horizontal': {
+    id: 'superficie-horizontal',
+    label: 'Suelo',
+    description: 'Bloque deslizandose sobre una superficie horizontal con rozamiento cinetico opcional.',
+    requiredFields: ['m', 'F'],
+    rows: ['P', 'N', 'F', 'fr', 'sumF', 'a'],
+  },
+  'cuerpo-colgado': {
+    id: 'cuerpo-colgado',
+    label: 'Vertical',
+    description: 'Bloque suspendido de una cuerda vertical, con aceleracion vertical opcional.',
+    requiredFields: ['m'],
+    rows: ['P', 'T', 'sumF', 'a'],
+  },
+  'plano-inclinado': {
+    id: 'plano-inclinado',
+    label: 'Plano inclinado',
+    description: 'Bloque sobre un plano inclinado con angulo θ y rozamiento cinetico opcional.',
+    requiredFields: ['m', 'theta'],
+    rows: ['P', 'N', 'Px', 'Py', 'fr', 'sumF', 'a'],
+  },
+  poleas: {
+    id: 'poleas',
+    label: 'Poleas',
+    description: 'Sistema de poleas. Proximamente.',
+    requiredFields: [],
+    rows: [],
+    placeholder: true,
+  },
+};
+
+export const DEFAULT_G = 9.8;
+
+export function defaultControlsFor(_scenario: ScenarioId): FuerzaDiagramControls {
+  void _scenario;
+  return {
+    P: { showLabel: true, showValue: true, showVector: true },
+    N: { showLabel: true, showValue: true, showVector: true },
+    F: { showLabel: true, showValue: true, showVector: true },
+    fr: { showLabel: true, showValue: true, showVector: true },
+    T: { showLabel: true, showValue: true, showVector: true },
+    sumF: { showLabel: true, showValue: true, showVector: true },
+    a: { showLabel: true, showValue: true, showVector: true },
+    Px: { showLabel: true, showValue: true, showVector: true },
+    Py: { showLabel: true, showValue: true, showVector: true },
+  };
+}
+
+export interface FuerzaSolveInput {
+  scenario: ScenarioId;
+  m: number;
+  g?: number;
+  F?: number;
+  muK?: number;
+  muS?: number;
+  theta?: number;
+  a?: number;
+  mUnit: MassUnit;
+  FUnit: ForceUnit;
+  aUnit: AccelerationUnit;
+}
+
+export interface FuerzaResolvedVars {
+  scenario: ScenarioId;
+  m: number;
+  g: number;
+  P: number;
+  N: number;
+  F: number;
+  fr: number;
+  T: number;
+  Px: number;
+  Py: number;
+  sumF: number;
+  a: number;
+  theta: number;
+  muK: number;
+  muS: number;
+}
+
+export interface FuerzaResult {
+  scenario: ScenarioId;
+  m: number;
+  g: number;
+  P: number;
+  N: number;
+  F: number;
+  fr: number;
+  T: number;
+  Px: number;
+  Py: number;
+  sumF: number;
+  a: number;
+  theta: number;
+  muK: number;
+  muS: number;
+  mUnit: MassUnit;
+  FUnit: ForceUnit;
+  aUnit: AccelerationUnit;
+  controls?: FuerzaDiagramControls;
+  characterType?: CharacterType;
+}
+
+export interface FuerzaDiagramModel {
+  scenario: ScenarioId;
+  m: number;
+  g: number;
+  P: number;
+  N: number;
+  F: number;
+  fr: number;
+  T: number;
+  Px: number;
+  Py: number;
+  sumF: number;
+  a: number;
+  theta: number;
+  muK: number;
+  muS: number;
+  mUnit: MassUnit;
+  FUnit: ForceUnit;
+  aUnit: AccelerationUnit;
+  controls: FuerzaDiagramControls;
+  characterType: CharacterType;
+}

@@ -9,12 +9,22 @@ interface GraphTab {
   filename: string;
 }
 
+export interface ScenarioTab {
+  id: string;
+  label: string;
+}
+
 interface DiagramSectionProps {
   svg: string | null;
   error: string | null;
   errorDetail?: string | null;
   diagramFilename?: string;
   graphs: GraphTab[];
+  scenarioTabs?: ScenarioTab[];
+  activeScenario?: string;
+  onScenarioChange?: (id: string) => void;
+  placeholder?: string;
+  noGraphsMessage?: string;
 }
 
 function pngName(name: string): string {
@@ -27,6 +37,11 @@ export function DiagramSection({
   errorDetail,
   diagramFilename = 'diagrama.svg',
   graphs,
+  scenarioTabs,
+  activeScenario,
+  onScenarioChange,
+  placeholder,
+  noGraphsMessage = 'No hay graficos disponibles para este generador',
 }: DiagramSectionProps) {
   const [activeTab, setActiveTab] = useState<'diagram' | 'graphs'>('diagram');
   const [activeGraphTab, setActiveGraphTab] = useState(graphs[0]?.id ?? '');
@@ -84,6 +99,23 @@ export function DiagramSection({
     [graphs],
   );
 
+  const handleScenarioTabKeyDown = useCallback(
+    (e: React.KeyboardEvent, id: string) => {
+      if (!scenarioTabs || !onScenarioChange) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const ids = scenarioTabs.map((t) => t.id);
+        const idx = ids.indexOf(id);
+        const next =
+          e.key === 'ArrowLeft'
+            ? (idx - 1 + ids.length) % ids.length
+            : (idx + 1) % ids.length;
+        onScenarioChange(ids[next]);
+      }
+    },
+    [scenarioTabs, onScenarioChange],
+  );
+
   return (
     <div className="diagram-section-card">
       <div className="card-header">
@@ -122,13 +154,33 @@ export function DiagramSection({
       <div className="card-body">
         {activeTab === 'diagram' ? (
           <>
-            <div className="sub-tabs">
-              <span className="sub-tab active sub-tab--label">Vista previa</span>
+            <div className="sub-tabs" role={scenarioTabs ? 'tablist' : undefined} aria-label={scenarioTabs ? 'Escenario' : undefined}>
+              {scenarioTabs ? (
+                scenarioTabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab.id === activeScenario}
+                    className={`sub-tab${tab.id === activeScenario ? ' active' : ''}`}
+                    onClick={() => onScenarioChange?.(tab.id)}
+                    onKeyDown={(e) => handleScenarioTabKeyDown(e, tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))
+              ) : (
+                <span className="sub-tab active sub-tab--label">Vista previa</span>
+              )}
             </div>
             {error ? (
               <div className="diagram-section-placeholder placeholder-error">
                 <p>{error}</p>
                 {errorDetail && <p className="diagram-error-detail">{errorDetail}</p>}
+              </div>
+            ) : placeholder ? (
+              <div className="diagram-section-placeholder">
+                <p>{placeholder}</p>
               </div>
             ) : !svg ? (
               <div className="diagram-section-placeholder">
@@ -142,6 +194,10 @@ export function DiagramSection({
               </div>
             )}
           </>
+        ) : graphs.length === 0 ? (
+          <div className="diagram-section-placeholder">
+            <p>{noGraphsMessage}</p>
+          </div>
         ) : (
           <>
             <div className="sub-tabs" role="tablist" aria-label="Tipo de gráfico">

@@ -18,8 +18,8 @@ export function useDiagramControls<T extends Record<string, ElementControls & Pa
     []
   );
 
-  const resetControls = useCallback(() => {
-    setControls(defaultControls);
+  const resetControls = useCallback((next?: T) => {
+    setControls(next ?? defaultControls);
   }, [defaultControls]);
 
   return { controls, handleControlChange, resetControls };

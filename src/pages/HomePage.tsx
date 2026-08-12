@@ -13,6 +13,10 @@ export function HomePage() {
           <h3>Plano Cartesiano</h3>
           <p>Generador de planos cartesianos configurables</p>
         </Link>
+        <Link to="/generador/fuerza" className="generator-card">
+          <h3>Fuerza</h3>
+          <p>Diagramas de cuerpo libre (Leyes de Newton)</p>
+        </Link>
       </div>
     </div>
   );

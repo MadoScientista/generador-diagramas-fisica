@@ -25,10 +25,16 @@ const LABEL_OFFSET_Y = 22;
 const LABEL_GAP = 10;
 const DISPLACEMENT_Y_OFFSET = 55;
 const GROUND_OFFSET = 10;
+const SURFACE_WIDTH = 760;
+const FREE_FORCE_Y_OFFSET = 15;
+const FREE_ACCEL_Y_OFFSET = 45;
+const FREE_FORCE_PERP_OFFSET = 50;
+const FREE_ACCEL_PERP_OFFSET = 90;
 
 function getLayer(node: SceneGraphNode): Layer {
   switch (node.type) {
     case 'ground':
+    case 'surface':
       return 'ground';
     case 'axis':
       return 'axis';
@@ -148,6 +154,83 @@ function getCharDimensions(nodes: SceneGraphNode[]): { w: number; h: number } {
   return { w: cfg.width, h: cfg.height };
 }
 
+interface FuerzaVectorGeometry {
+  startX: number;
+  startY: number;
+  rotation: number;
+  length: number;
+}
+
+function resolveFuerzaAnchor(anchor: string, charW: number, charH: number): { x: number; y: number } {
+  const blockX = (VIEWPORT_WIDTH - charW) / 2;
+  const centerX = VIEWPORT_WIDTH / 2;
+  switch (anchor) {
+    case 'top':
+      return { x: centerX, y: AXIS_Y - charH };
+    case 'bottom':
+      return { x: centerX, y: AXIS_Y };
+    case 'left':
+      return { x: blockX, y: AXIS_Y - charH / 2 };
+    case 'right':
+      return { x: blockX + charW, y: AXIS_Y - charH / 2 };
+    default:
+      return { x: centerX, y: AXIS_Y - charH / 2 };
+  }
+}
+
+function isFuerzaVector(node: SceneGraphNode): boolean {
+  if (node.type !== 'vector') return false;
+  return node.anchor !== undefined || node.free === true || node.angle !== undefined ||
+    node.orientation === 'up' || node.orientation === 'down';
+}
+
+function computeFuerzaVectorGeometry(node: VectorNode, charW: number, charH: number): FuerzaVectorGeometry {
+  const centerX = VIEWPORT_WIDTH / 2;
+  const blockX = (VIEWPORT_WIDTH - charW) / 2;
+  const blockCenterY = AXIS_Y - charH / 2;
+  const blockLeft = blockX;
+  const blockRight = blockX + charW;
+  const length = VECTOR_LENGTH;
+
+  if (node.angle !== undefined) {
+    const rad = (node.angle * Math.PI) / 180;
+    if (node.free) {
+      const perpOffset = node.vectorType === 'acceleration'
+        ? FREE_ACCEL_PERP_OFFSET
+        : FREE_FORCE_PERP_OFFSET;
+      const nX = -Math.sin(rad);
+      const nY = Math.cos(rad);
+      return {
+        startX: centerX + nX * perpOffset,
+        startY: blockCenterY + nY * perpOffset,
+        rotation: node.angle,
+        length,
+      };
+    }
+    const anchor = resolveFuerzaAnchor(node.anchor ?? 'center', charW, charH);
+    return { startX: anchor.x, startY: anchor.y, rotation: node.angle, length };
+  }
+
+  if (node.orientation === 'up' || node.orientation === 'down') {
+    const anchor = resolveFuerzaAnchor(node.anchor ?? 'center', charW, charH);
+    const rotation = node.orientation === 'down' ? 90 : 270;
+    return { startX: anchor.x, startY: anchor.y, rotation, length };
+  }
+
+  if (node.free) {
+    const startY = node.vectorType === 'acceleration'
+      ? AXIS_Y + FREE_ACCEL_Y_OFFSET
+      : AXIS_Y + FREE_FORCE_Y_OFFSET;
+    const startX = node.orientation === 'right' ? blockRight : blockLeft;
+    const rotation = node.orientation === 'right' ? 0 : 180;
+    return { startX, startY, rotation, length };
+  }
+
+  const anchor = resolveFuerzaAnchor(node.orientation === 'right' ? 'right' : 'left', charW, charH);
+  const rotation = node.orientation === 'right' ? 0 : 180;
+  return { startX: anchor.x, startY: anchor.y, rotation, length };
+}
+
 export function layout(sceneGraph: SceneGraph): LayoutScene {
   const nodes = flatten(sceneGraph);
   const minGap = computeMinGap(nodes);
@@ -179,6 +262,7 @@ export function layout(sceneGraph: SceneGraph): LayoutScene {
     let pos: Point;
     let w = 0;
     let h = 0;
+    let rotation = 0;
 
     switch (node.type) {
       case 'ground':
@@ -186,6 +270,15 @@ export function layout(sceneGraph: SceneGraph): LayoutScene {
         w = AXIS_LINE_WIDTH;
         h = GROUND_OFFSET;
         break;
+
+      case 'surface': {
+        const angle = node.angle || 0;
+        const surfaceX = (VIEWPORT_WIDTH - SURFACE_WIDTH) / 2;
+        pos = { x: surfaceX, y: AXIS_Y };
+        w = SURFACE_WIDTH;
+        rotation = angle;
+        break;
+      }
 
       case 'axis':
         pos = { x: groundX, y: axisY };
@@ -218,6 +311,13 @@ export function layout(sceneGraph: SceneGraph): LayoutScene {
       }
 
       case 'vector': {
+        if (isFuerzaVector(node)) {
+          const g = computeFuerzaVectorGeometry(node as VectorNode, charW, charH);
+          pos = { x: g.startX, y: g.startY };
+          w = g.length;
+          rotation = g.rotation;
+          break;
+        }
         const vectorPosition = node.position;
         let refX: number;
         if (vectorPosition === 'final') {
@@ -259,7 +359,32 @@ export function layout(sceneGraph: SceneGraph): LayoutScene {
         let labelX = ix;
         let labelY = axisY + TICK_SIZE + LABEL_OFFSET_Y;
 
-        if (node.semanticRole === 'label-xi') {
+        const isFuerzaScene = nodes.some(
+          (n) => n.type === 'surface' || (n.type === 'vector' && n.anchor !== undefined)
+        );
+
+        if (isFuerzaScene) {
+          const vec = nodes.find(
+            (n): n is VectorNode => n.type === 'vector' && n.id === `vector-${node.id.replace('label-', '')}`
+          );
+          if (vec) {
+            const g = computeFuerzaVectorGeometry(vec, charW, charH);
+            if (g.rotation === 0 || g.rotation === 180) {
+              const dir = g.rotation === 0 ? 1 : -1;
+              labelX = g.startX + (dir * g.length) / 2;
+              labelY = g.startY - 14;
+            } else {
+              const rad = (g.rotation * Math.PI) / 180;
+              const tipX = g.startX + g.length * Math.cos(rad);
+              const tipY = g.startY + g.length * Math.sin(rad);
+              labelX = tipX + 10;
+              labelY = tipY - 10;
+            }
+          } else {
+            labelX = VIEWPORT_WIDTH / 2;
+            labelY = AXIS_Y - charH - LABEL_GAP - 48;
+          }
+        } else if (node.semanticRole === 'label-xi') {
           const originSx = posMap.get(0)!;
           const xiSx = getInitialScreenX(nodes, posMap);
           const screenDist = Math.abs(xiSx - originSx);
@@ -350,7 +475,7 @@ export function layout(sceneGraph: SceneGraph): LayoutScene {
       position: pos,
       boundingBox: { x: pos.x, y: pos.y, width: w, height: h },
       layer: getLayer(node),
-      rotation: 0,
+      rotation,
       visible: node.visible,
     });
   }

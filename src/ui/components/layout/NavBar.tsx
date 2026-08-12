@@ -6,6 +6,7 @@ export function NavBar() {
       <NavLink to="/" end>Inicio</NavLink>
       <NavLink to="/generador/mruv">MRUV</NavLink>
       <NavLink to="/generador/plano-cartesiano">Plano Cartesiano</NavLink>
+      <NavLink to="/generador/fuerza">Fuerza</NavLink>
     </nav>
   );
 }

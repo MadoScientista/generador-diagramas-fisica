@@ -18,6 +18,14 @@ export type SemanticRole =
   | 'label-a'
   | 'label-dx'
   | 'label-t'
+  | 'label-P'
+  | 'label-N'
+  | 'label-F'
+  | 'label-fr'
+  | 'label-T'
+  | 'label-sumF'
+  | 'label-Px'
+  | 'label-Py'
   | 'custom';
 export type VectorType = 'velocity' | 'acceleration' | 'force' | 'electric-field';
 export type Layer = 'ground' | 'background' | 'axis' | 'positions' | 'character' | 'vectors' | 'displacement' | 'labels';
@@ -66,6 +74,9 @@ export interface VectorNode extends NodeBase {
   orientation: Orientation;
   magnitude: number;
   position?: 'initial' | 'final' | 'center';
+  angle?: number;
+  anchor?: 'top' | 'bottom' | 'left' | 'right' | 'center';
+  free?: boolean;
 }
 
 export interface TextSegment {
@@ -93,6 +104,11 @@ export interface GroundNode extends NodeBase {
   groundType: GroundType;
 }
 
+export interface SurfaceNode extends NodeBase {
+  type: 'surface';
+  angle: number;
+}
+
 export interface GroupNode extends NodeBase {
   type: 'group';
   children: SceneGraphNode[];
@@ -108,6 +124,7 @@ export type SceneGraphNode =
   | LabelNode
   | DisplacementArrowNode
   | GroundNode
+  | SurfaceNode
   | GroupNode;
 
 export interface Point {

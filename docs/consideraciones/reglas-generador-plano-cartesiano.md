@@ -46,6 +46,7 @@ El único stepper numérico con forma `[- input +]` restante es el de tamaño de
 - Canvas 500 x 500 pixeles donde se renderiza el plano cartesiano
 - Botones de exportar: **Exportar SVG** (descarga `plano-cartesiano.svg`) y **Exportar PNG** (descarga `plano-cartesiano.png` a 1000×1000, escala 2×)
 - Estética "cuaderno": fondo de papel con trama de puntos sutil, tarjeta con sombra suave. El título de la tarjeta usa Inter (como el resto de las tarjetas); los números del plano usan fuente mono (IBM Plex Mono)
+- **Vista única, sin subpestañas**: a diferencia de `DiagramSection` (la tarjeta SVG compartida de los generadores de física MRUV y Fuerza), `PlanoCartesianoCard` no tiene el pill **Diagrama / Gráficos** ni subpestañas secundarias de escenario o tipo de gráfico. El SVG se renderiza en una sola vista, en vivo ante cada cambio de ajustes. En `DiagramSection`, el pill de la cabecera alterna entre la pestaña **Diagrama** (con subpestañas de escenario si el generador las define, o el rótulo "Vista previa") y la pestaña **Gráficos** (con subpestañas por tipo de gráfico); los botones de exportar exportan el SVG de la vista activa.
 
 > El export PNG es 100% client-side (canvas + `toBlob`, sin dependencias ni backend) por lo que funciona igual en GitHub Pages. Espera `document.fonts.ready` antes de dibujar para incluir IBM Plex Mono. Si el fondo del plano es transparente, el PNG también lo es.
 
