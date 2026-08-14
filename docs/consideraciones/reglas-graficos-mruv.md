@@ -95,8 +95,8 @@ sin actualizarlo explícitamente.)*
 - Cada gráfico se renderiza en un SVG de **400px de ancho × 400px de alto**, fijo para los
   tres gráficos (x-t, v-t, a-t) — no varía según el contenido o la densidad de datos.
 - Cada SVG incluye un **fondo blanco** como primer elemento (`<rect width="400" height="400" fill="white" />`),
-  igual que el diagrama principal (`renderer.ts`) y el plano cartesiano. Así el gráfico no deja
-  ver la trama de puntos del lienzo de papel que lo rodea en la página (`shared.ts`).
+  igual que el diagrama principal (`renderer.ts`) y el plano cartesiano. Como el lienzo que lo
+  rodea en la página (`shared.ts`) también es blanco, el gráfico se integra sin costuras.
 
 - Constantes de layout: `MARGIN_LEFT = 110` (eje Y), `MARGIN_BOTTOM = 50`, `RIGHT_PAD = 50`,
   `EDGE_PAD = 10` (punta de la flecha del eje Y en el caso mixto). `Y_TITLE_X = 60` es el
@@ -133,11 +133,10 @@ Los gráficos están integrados dentro del componente `DiagramSection`, que cont
   "Velocidad", "Aceleración". También navegables con ArrowLeft/ArrowRight.
 - Solo un gráfico es visible a la vez; el activo por defecto es el primero ("Posición").
 - El SVG del gráfico activo se renderiza en `.graph-panel-body` > `.graph-svg-container`.
-- En la página MRUV, `.graph-panel-body` se apoya sobre el **lienzo con trama de puntos** de la
-  estética "cuaderno" (fondo `radial-gradient(circle, rgba(31,36,48,0.055) 1px, transparent 1.2px) 0 0 / 22px 22px`
-  sobre `--plano-paper`, borde `var(--plano-line)`, `border-radius: 8px`, margin y padding `1rem`).
-  Como el SVG del gráfico lleva su propio fondo blanco (`<rect fill="white">`), la trama solo se
-  ve en el margen alrededor del gráfico.
+- En la página MRUV, `.graph-panel-body` se apoya sobre el **lienzo blanco** de la
+  estética "cuaderno" (`background: white`, borde `var(--plano-line)`, `border-radius: 8px`,
+  margin y padding `1rem`). Como el SVG del gráfico lleva su propio fondo blanco
+  (`<rect fill="white">`), ambos son indistinguibles.
 - Cada sub-tab activo usa `border-bottom: 2px solid #6b6a63`; los inactivos tienen texto
   `#a3a199`.
 
