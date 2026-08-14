@@ -165,7 +165,7 @@ export function renderPlanoCartesiano(settings: PlanoCartesianoSettings): Render
   <line x1="${startX}" y1="${fmt(axisY)}" x2="${fmt(endX - ARROW_DEPTH)}" y2="${fmt(axisY)}" stroke="${axisColor}" stroke-width="${axisStrokeWidth}"/>
   <polygon points="${fmt(endX)},${fmt(axisY)} ${fmt(endX - ARROW_DEPTH)},${fmt(axisY - ARROW_HALF_WIDTH)} ${fmt(endX - ARROW_DEPTH)},${fmt(axisY + ARROW_HALF_WIDTH)}" fill="${axisColor}"/>
   ${ticks.join('\n  ')}
-  <text x="${fmt(Math.min(endX + 12, CANVAS - 20))}" y="${fmt(axisY + TICK_SIZE + 14)}" text-anchor="middle" font-size="${labelFontSize + 2}" fill="${labelColor}">${escapeXml(settings.xAxis.label)} (${escapeXml(settings.xAxis.unit)})</text>`;
+  <text x="${fmt(Math.min(endX + 12, CANVAS - 20))}" y="${fmt(axisY + TICK_SIZE + 14)}" text-anchor="middle" font-size="${labelFontSize + 2}" fill="${labelColor}">${escapeXml(settings.xAxis.label)}</text>`;
   }
 
   let axisYSvg = '';
@@ -191,7 +191,7 @@ export function renderPlanoCartesiano(settings: PlanoCartesianoSettings): Render
   <line x1="${fmt(axisX)}" y1="${startY}" x2="${fmt(axisX)}" y2="${fmt(endY + ARROW_DEPTH)}" stroke="${axisColor}" stroke-width="${axisStrokeWidth}"/>
   <polygon points="${fmt(axisX)},${fmt(endY)} ${fmt(axisX - ARROW_HALF_WIDTH)},${fmt(endY + ARROW_DEPTH)} ${fmt(axisX + ARROW_HALF_WIDTH)},${fmt(endY + ARROW_DEPTH)}" fill="${axisColor}"/>
   ${ticks.join('\n  ')}
-  <text x="${fmt(unitLabelX)}" y="${fmt(unitLabelY)}" text-anchor="end" font-size="${labelFontSize + 2}" fill="${labelColor}">${escapeXml(settings.yAxis.label)} (${escapeXml(settings.yAxis.unit)})</text>`;
+  <text x="${fmt(unitLabelX)}" y="${fmt(unitLabelY)}" text-anchor="end" font-size="${labelFontSize + 2}" fill="${labelColor}">${escapeXml(settings.yAxis.label)}</text>`;
   }
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${CANVAS} ${CANVAS}" width="${CANVAS}" height="${CANVAS}" role="img" aria-label="Plano cartesiano">

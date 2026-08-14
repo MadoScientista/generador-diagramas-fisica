@@ -19,7 +19,6 @@ export interface AxisSettings {
   min: string;
   max: string;
   step: string;
-  unit: string;
 }
 
 export type PlaneBackground = 'white' | 'transparent';

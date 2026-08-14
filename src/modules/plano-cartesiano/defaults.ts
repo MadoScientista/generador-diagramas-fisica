@@ -21,19 +21,17 @@ export const PLANO_CARTESIANO_DEFAULTS: PlanoCartesianoSettings = {
   },
   xAxis: {
     visible: true,
-    label: 'x',
+    label: 'x(m)',
     min: '-10',
     max: '10',
     step: '2',
-    unit: 'm',
   },
   yAxis: {
     visible: true,
-    label: 'y',
+    label: 'y(m)',
     min: '-10',
     max: '10',
     step: '2',
-    unit: 'm',
   },
   appearance: {
     labelColor: '#1f2430',

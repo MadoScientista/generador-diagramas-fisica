@@ -227,7 +227,7 @@ function AxisRangeFields({
   );
 }
 
-function AxisLabelFields({
+function AxisLabelField({
   prefix,
   settings,
   onChange,
@@ -238,23 +238,13 @@ function AxisLabelFields({
 }) {
   return (
     <div className="axis-label-group">
-      <div className="axis-label-group-head">
-        <label htmlFor={`${prefix}-label`}>Etiqueta</label>
-        <label htmlFor={`${prefix}-unit`}>Unidad de medida</label>
-      </div>
-      <div className="axis-label-group-fields">
+      <div className="axis-label-field">
+        <label htmlFor={`${prefix}-label`}>Etiqueta del eje</label>
         <input
           id={`${prefix}-label`}
           type="text"
           value={settings.label}
           onChange={(e) => onChange({ label: e.target.value })}
-          autoComplete="off"
-        />
-        <input
-          id={`${prefix}-unit`}
-          type="text"
-          value={settings.unit}
-          onChange={(e) => onChange({ unit: e.target.value })}
           autoComplete="off"
         />
       </div>
@@ -346,7 +336,7 @@ export function AxisSection({
         />
       </SettingRow>
       <AxisRangeFields prefix={prefix} settings={settings} maxStep={maxStep} onChange={(patch) => onChange(axis, patch)} />
-      <AxisLabelFields prefix={prefix} settings={settings} onChange={(patch) => onChange(axis, patch)} />
+      <AxisLabelField prefix={prefix} settings={settings} onChange={(patch) => onChange(axis, patch)} />
     </>
   );
 }

@@ -1392,37 +1392,46 @@ body {
 .axis-label-group {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-}
-
-.axis-label-group-head,
-.axis-label-group-fields {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
 }
 
-.axis-label-group-head label {
-  font-size: 0.78rem;
+.axis-label-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.axis-label-field label {
+  font-size: 0.72rem;
   font-weight: 500;
-  color: #666;
-  text-align: center;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--plano-ink);
+  opacity: 0.6;
 }
 
-.axis-label-group-fields input {
+.axis-label-field input {
   width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--plano-line);
+  border-radius: 6px;
+  background: white;
   font-size: 0.9rem;
-  font-family: 'Inter', 'Roboto', sans-serif;
-  text-align: center;
-  transition: border-color 0.15s;
+  font-family: var(--plano-mono);
+  color: var(--plano-ink);
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 
-.axis-label-group-fields input:focus {
+.axis-label-field input:hover {
+  border-color: #c9c3b4;
+}
+
+.axis-label-field input:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--plano-accent);
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 
