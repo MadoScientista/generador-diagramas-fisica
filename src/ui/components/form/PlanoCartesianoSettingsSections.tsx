@@ -320,7 +320,6 @@ export function AxisSection({
   onChange: ChangeHandler;
 }) {
   const prefix = axis === 'xAxis' ? 'x' : 'y';
-  const axisLabel = axis === 'xAxis' ? 'X' : 'Y';
   const minNum = Number(settings.min);
   const maxNum = Number(settings.max);
   const maxStep =
@@ -328,13 +327,6 @@ export function AxisSection({
 
   return (
     <>
-      <SettingRow label="Visibilidad">
-        <ToggleSwitch
-          checked={settings.visible}
-          label={`Mostrar eje ${axisLabel}`}
-          onChange={() => onChange(axis, { visible: !settings.visible })}
-        />
-      </SettingRow>
       <AxisRangeFields prefix={prefix} settings={settings} maxStep={maxStep} onChange={(patch) => onChange(axis, patch)} />
       <AxisLabelField prefix={prefix} settings={settings} onChange={(patch) => onChange(axis, patch)} />
     </>
@@ -352,9 +344,23 @@ export function AxesCardSection({
 }) {
   return (
     <>
-      <h4 className="settings-subtitle">Eje X</h4>
+      <div className="settings-subtitle-row">
+        <h4 className="settings-subtitle">Eje X</h4>
+        <ToggleSwitch
+          checked={xAxis.visible}
+          label="Mostrar eje X"
+          onChange={() => onChange('xAxis', { visible: !xAxis.visible })}
+        />
+      </div>
       <AxisSection axis="xAxis" settings={xAxis} onChange={onChange} />
-      <h4 className="settings-subtitle">Eje Y</h4>
+      <div className="settings-subtitle-row">
+        <h4 className="settings-subtitle">Eje Y</h4>
+        <ToggleSwitch
+          checked={yAxis.visible}
+          label="Mostrar eje Y"
+          onChange={() => onChange('yAxis', { visible: !yAxis.visible })}
+        />
+      </div>
       <AxisSection axis="yAxis" settings={yAxis} onChange={onChange} />
     </>
   );

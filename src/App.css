@@ -1331,6 +1331,31 @@ body {
   margin-top: 0;
 }
 
+.settings-subtitle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--plano-line);
+}
+
+.settings-subtitle-row:first-child {
+  margin-top: 0;
+}
+
+.settings-subtitle-row .settings-subtitle {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.axis-range-group,
+.axis-label-group {
+  margin-top: 0.35rem;
+}
+
 .settings-row-label {
   font-size: 0.85rem;
   color: #333;
@@ -1344,38 +1369,69 @@ body {
 .axis-range-group {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-}
-
-.axis-range-group-head,
-.axis-range-group-fields {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 0.5rem;
 }
 
+.axis-range-group-head {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .axis-range-group-head label {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 500;
-  color: #666;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--plano-ink);
+  opacity: 0.6;
   text-align: center;
+}
+
+.axis-range-group-fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 2.25rem;
+  border: 1px solid var(--plano-line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: white;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.axis-range-group-fields:hover {
+  border-color: #c9c3b4;
+}
+
+.axis-range-group-fields:focus-within {
+  border-color: var(--plano-accent);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 
 .axis-range-group-fields input {
   width: 100%;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  height: 100%;
+  min-width: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   font-size: 0.9rem;
-  font-family: 'Inter', 'Roboto', sans-serif;
+  font-family: var(--plano-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--plano-ink);
   text-align: center;
-  transition: border-color 0.15s;
+  transition: background 0.15s;
+}
+
+.axis-range-group-fields input + input {
+  border-left: 1px solid var(--plano-line);
+}
+
+.axis-range-group-fields input:hover {
+  background: var(--plano-paper);
 }
 
 .axis-range-group-fields input:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
 }
 
 .axis-range-group-fields input::-webkit-outer-spin-button,

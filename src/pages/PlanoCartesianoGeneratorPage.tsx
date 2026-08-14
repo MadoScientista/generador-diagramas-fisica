@@ -13,7 +13,7 @@ type SettingsCard = 'general' | 'ejes' | 'apariencia';
 
 export function PlanoCartesianoGeneratorPage() {
   const { settings, update, applySettings, svg, error } = usePlanoCartesiano();
-  const [openCard, setOpenCard] = useState<SettingsCard | null>('general');
+  const [openCard, setOpenCard] = useState<SettingsCard | null>('ejes');
 
   const handleToggleCard = useCallback((card: SettingsCard) => {
     setOpenCard((prev) => (prev === card ? null : card));
@@ -34,11 +34,11 @@ export function PlanoCartesianoGeneratorPage() {
             </button>
           ))}
         </div>
-        <CollapsibleCard title="General" open={openCard === 'general'} onToggle={() => handleToggleCard('general')}>
-          <GeneralSection axes={settings.axes} grid={settings.grid} onChange={update} />
-        </CollapsibleCard>
         <CollapsibleCard title="Ejes" open={openCard === 'ejes'} onToggle={() => handleToggleCard('ejes')}>
           <AxesCardSection xAxis={settings.xAxis} yAxis={settings.yAxis} onChange={update} />
+        </CollapsibleCard>
+        <CollapsibleCard title="General" open={openCard === 'general'} onToggle={() => handleToggleCard('general')}>
+          <GeneralSection axes={settings.axes} grid={settings.grid} onChange={update} />
         </CollapsibleCard>
         <CollapsibleCard
           title="Apariencia"
