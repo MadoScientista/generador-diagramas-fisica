@@ -1,126 +1,150 @@
-# Reglas de UI — Generador Fuerza (Leyes de Newton)
+# Reglas del Generador Fuerza (Leyes de Newton)
 
-> Las reglas de dominio físico (ecuaciones, validación, resolución, unidades, categorías de error) están en `.opencode/skills/physics/newton-physics-domain/SKILL.md`.
+> Reglas de dominio físico (ecuaciones, validación, resolución, unidades, categorías de error): `.opencode/skills/physics/newton-physics-domain/SKILL.md`. Este documento define el estado actual del generador: arquitectura, escenarios, renderizado, controles de visibilidad y UI.
 
 ---
 
-## 1. Elementos del diagrama
+## 1. Objetivo y arquitectura
 
-Todo diagrama de Fuerza (diagrama de cuerpo libre, DCL) contiene:
+Generador de **diagramas de cuerpo libre (DCL)** y cálculo de fuerzas para las Tres Leyes de Newton (masa constante, marco inercial). **Un solo módulo** `fuerza` (id `'fuerza'`, `FuerzaModule` en `src/modules/fuerza/index.ts`) con selector de escenario.
 
-- **Bloque (móvil)**: cuadrado 50×50, blanco con borde negro 2px, **sin** ojo/punto interior. Único por escena (no hay `xi`/`xf`). El tipo de personaje es configurable (cuadrado, persona, bicicleta, automóvil), pero siempre se dibuja un solo móvil.
-- **Superficie**: línea horizontal (escenarios horizontal/equilibrio) o **rampa** a `θ` (plano inclinado). El cuerpo colgado **no** tiene superficie.
-- **Vectores de fuerza** (`P`, `N`, `F`, `fr`, `T`, `ΣF`, `a`): flechas negras, longitud fija 80px (no proporcional a la magnitud).
-- **Etiquetas**: ver §4.
+Pipeline reutilizado: `validate → solve (por escenario) → infer → buildScene → layout → render(SVG)`.
 
-**Regla de la Tercera Ley:** en un DCL nunca aparecen ambas fuerzas de un par acción-reacción sobre el mismo cuerpo. El diagrama muestra solo las fuerzas aplicadas al bloque.
-
-**Cuerpo colgado:** la cuerda se representa con el vector `T` (flecha hacia arriba desde el borde superior del bloque). No requiere nodo nuevo.
-
-**Sin eje ni origen:** a diferencia de MRU/MRUV, el DCL no tiene eje x ni origen — es un diagrama de cuerpo libre, no de movimiento.
+- **Engine propio**: `PhysicsDiagramEngineFuerza` (`src/app/engine-fuerza.ts`). Mismo patrón que MRUV: si faltan campos requeridos → `renderBase`; si no → valida → `resolveFuerza` → `infer` → `buildScene` → `layout` → `render`. Los engines no están unificados.
+- **Hooks**: `usePhysicsEngineFuerza.ts` y `useFuerzaDiagram.ts` (espejo de `useMRUVDiagram`). El motor corre automáticamente cuando hay suficientes campos (sin botón "Calcular").
+- **Salida del engine**: devuelve **tres SVGs** (ver §7):
+  - `svg` — diagrama combinado (escena + vectores + etiquetas, viewport 476×400). Se usa para **exportar**.
+  - `sceneSvg` — solo la escena gráfica.
+  - `dclSvg` — diagrama de cuerpo libre.
 
 ---
 
 ## 2. Escenarios
 
-Un solo módulo `fuerza` con 4 escenarios (`FuerzaScenarioInfo` en `src/modules/fuerza/types.ts`, indexado por id en `FUERZA_SCENARIOS`):
+| Escenario | Tab en UI | Campos requeridos | Opcionales (default) |
+|-----------|-----------|-------------------|----------------------|
+| superficie-horizontal | Suelo | `m`, `F` | `μk` (0), `μs` (0, no se usa), `g` (9.8) |
+| cuerpo-colgado | Vertical | `m` | `a` (0), `μk` (0, no se usa), `μs` (0, no se usa), `g` (9.8) |
+| plano-inclinado | Plano inclinado | `m`, `theta` | `μk` (0), `μs` (0, no se usa), `g` (9.8) |
+| poleas | Poleas | — | — (placeholder: "en construccion") |
 
-| Escenario | Campos requeridos | Filas en tabla de visibilidad |
-|-----------|-------------------|-------------------------------|
-| superficie-horizontal | `m`, `F` | `P`, `N`, `F`, `fr`, `ΣF`, `a` |
-| cuerpo-colgado | `m` | `P`, `T`, `ΣF`, `a` |
-| equilibrio-estatico | `m`, `F`, `muS` | `P`, `N`, `F`, `fr`, `ΣF` |
-| plano-inclinado | `m`, `theta` | `P`, `N`, `P∥`, `P⊥`, `fr`, `ΣF`, `a` |
-
-- `g` es opcional (default `9.8 m/s²`), visible en el formulario con unidad fija.
-- `muK` es opcional (default 0) en superficie-horizontal y plano-inclinado.
-- `a` es opcional (default 0 → equilibrio) en cuerpo-colgado.
-- Con menos campos que los requeridos se renderiza el diagrama base (§5). No hay despeje genérico de variable libre; cada escenario define qué se computa.
+- `muK`/`muS` están **siempre visibles** en el formulario, sin unidad (`PlainInput`), default `'0'`. `g` siempre visible con unidad fija `m/s²`.
+- Con menos campos que los requeridos → diagrama base (§10). No hay despeje genérico de variable libre; cada escenario define qué se computa.
+- **Nota:** `equilibrio-estatico` sigue declarado en `FUERZA_SCENARIOS` (`src/modules/fuerza/types.ts`) pero **no está implementado** (`resolveFuerza` no lo resuelve) ni expuesto en la UI (sin tab ni filas en la tabla de controles).
 
 ---
 
-## 3. Control de visualización de elementos
+## 3. Física por escenario (todo en SI)
 
-Tarjeta **"Elementos del diagrama"** (`DiagramControlsCardFuerza`) con tabla de **4 columnas** (Var / Etiqueta / Valor / Vector). No hay columna "Móvil": el bloque es único y siempre visible. Interruptores `role="switch"` con `aria-label`, estilo de `DiagramControlsCardMRUV`.
+| Escenario | Cálculos |
+|-----------|----------|
+| superficie-horizontal | `P = m·g`; `N = P`; `fr = μk·N`; `ΣF = F − fr` (signado); `a = ΣF/m`. `F` signada: `+` derecha / `−` izquierda; `fr` se opone a `F`. |
+| cuerpo-colgado | `P = m·g`; `T = m·(g + a)`; `ΣF = m·a`. Si `a = 0` → `T = P` (equilibrio). |
+| plano-inclinado | `P = m·g`; `P∥ = m·g·sinθ`; `P⊥ = m·g·cosθ`; `N = P⊥`; `fr = μk·N` (opuesta a `P∥`); `ΣF = P∥ − fr`; `a = ΣF/m`. |
 
-Filas visibles según escenario (agrupadas por física):
-- superficie-horizontal: **Peso y normal** (`P`, `N`), **Fuerza aplicada y rozamiento** (`F`, `fr`), **Resultante y aceleración** (`ΣF`, `a`)
-- cuerpo-colgado: **Peso y tensión** (`P`, `T`), **Resultante y aceleración** (`ΣF`, `a`)
-- equilibrio-estatico: **Peso y normal** (`P`, `N`), **Fuerza aplicada y rozamiento** (`F`, `fr`), **Resultante** (`ΣF`)
-- plano-inclinado: **Peso y componentes** (`P`, `P∥`, `P⊥`), **Normal y rozamiento** (`N`, `fr`), **Resultante y aceleración** (`ΣF`, `a`)
+**Validaciones** (`NewtonError`, categorías `INVALID_DOMAIN` / `INSUFFICIENT_INPUTS` / `EQUILIBRIUM_VIOLATION` — esta última reservada, sin uso actual): `m > 0`, `g > 0`, `μk ≥ 0`, `θ ∈ (0, 90)`. `validateFuerza` valida que los campos ingresados sean numéricos. Consistencia garantizada: `P = m·g`, `ΣF = m·a`, `ΣF = 0 ⇔ a = 0`.
 
-Reglas de visibilidad (heredadas del patrón MRUV):
+**Notación de variables:** `F` (aplicada), `fr` (rozamiento), `N` (normal), `P` (peso), `T` (tensión), `ΣF` (neta), `a` (aceleración), `P∥`/`P⊥` (componentes del peso, internos `Px`/`Py`), `m`, `g`, `μk`, `μs`, `θ` son escalares y **no se dibujan**.
+
+---
+
+## 4. Elementos del diagrama (escena)
+
+- **Masa (bloque)**: sprite configurable en "Apariencia" — **Masa** — (`caja_rectangular.svg` default, `refrigerador.svg`). Único por escena (no hay `xi`/`xf`), centrado sobre la superficie. Sus dimensiones definen los anclajes de los vectores.
+- **Actor (persona empujando)**: sprite configurable en "Apariencia" — **Actor** — (`persona_empujando_1.svg` default, `persona_empujando_2.svg`). Solo en **superficie-horizontal** cuando `F ≠ 0`, siempre a la **izquierda** del bloque, **en contacto** (sin gap, `ACTOR_GAP 0`), empujando a la derecha (sprite sin voltear, orientación fija `'right'`, `actorSide: 'left'`).
+- **Superficie**: línea horizontal (superficie-horizontal) o **rampa** a `θ` (`SurfaceNode`, `SURFACE_WIDTH 760`, rotada). El cuerpo colgado **no** tiene superficie.
+
+**Reglas de escena:** el DCL no tiene eje x ni origen (no es un diagrama de movimiento). Regla de la Tercera Ley: nunca aparecen ambas fuerzas de un par acción-reacción sobre el mismo cuerpo. La cuerda en cuerpo-colgado se representa con el vector `T` (flecha hacia arriba desde el borde superior de la masa).
+
+---
+
+## 5. Vectores y etiquetas
+
+**Vectores** (flechas negras, longitud fija 80px, no proporcional a la magnitud; la línea termina en la **base del triángulo**, no en la punta):
+
+- `P` — vertical hacia abajo (marco del mundo), desde el borde inferior de la masa.
+- `N` — `↑` en superficies planas; perpendicular a la rampa (`θ−90`) en el inclinado.
+- `F` — horizontal según signo (`+` → derecha, `−` → izquierda); `fr` — opuesta a la fuerza impulsora.
+- `T` — desde el borde superior hacia arriba.
+- `ΣF` — flecha indicativa (`free: true`, `resultant: true`), visibles solo cuando `ΣF ≠ 0`; en el inclinado paralela al plano (`θ` si positiva, si no `θ+180`).
+- **No se renderizan vectores que no sean fuerzas:** la aceleración `a` es una magnitud cinemática, no una fuerza, por lo que **no** se dibuja. `ΣF` es la **suma** de los vectores de fuerza y, por defecto, su vector **no** se dibuja (su etiqueta sí).
+- Plano inclinado (ángulos en grados): `N = θ−90`, `P∥ = θ`, `P⊥ = θ+90`, `fr = θ+180`.
+
+Geometría en `src/core/layout-engine.ts`: anclas según `VectorNode.anchor` (`top`/`bottom`/`left`/`right`/`center`); vectores libres con offsets (`FREE_FORCE_Y_OFFSET 15`, `FREE_ACCEL_Y_OFFSET 45`; perpendiculares a la rampa `50`/`90`).
+
+**Etiquetas**: formato `{id} = {valor} {unidad}` (ej. `P = 98 N`), máx. 3 decimales (`formatValue`), Inter/Roboto sin itálica. `ΣF` = `Σ`+`F` (sin subíndice); `P∥`/`P⊥` con subíndice `∥`/`⊥`. Posición: horizontales → centro de la flecha 14px arriba; rotadas → punta desplazada `(10, −10)`.
+
+---
+
+## 6. Control de visualización de elementos
+
+Tarjeta **"Elementos del diagrama"** (`DiagramControlsCardFuerza`): tabla de **4 columnas** (Var / Etiqueta / Valor / Vector), sin columna "Móvil" (la masa es única y siempre visible). Interruptores `role="switch"` con `aria-label`, estilo `DiagramControlsCardMRUV`.
+
+Filas por escenario (agrupadas por física):
+- **superficie-horizontal**: Peso y normal (`P`, `N`) · Fuerza aplicada y rozamiento (`F`, `fr`) · Resultante (`ΣF`)
+- **cuerpo-colgado**: Peso y tensión (`P`, `T`) · Resultante (`ΣF`)
+- **plano-inclinado**: Peso y componentes (`P`, `P∥`, `P⊥`) · Normal y rozamiento (`N`, `fr`) · Resultante (`ΣF`)
+
+Reglas de visibilidad (patrón MRUV):
 - **Etiqueta** controla si el nodo se dibuja; **Valor** añade `= {valor} {unidad}`.
 - **Valor → Etiqueta**: activar Valor con Etiqueta apagada enciende Etiqueta; apagar Etiqueta apaga Valor.
-- **Vector**: visibilidad final = AND entre el toggle y la condición física (`ΣF ≠ 0`, `a ≠ 0`, `fr ≠ 0`).
-- Fila deshabilitada cuando la magnitud es 0 (tooltip `"{id} = 0: este elemento no se dibuja"`): `fr` con `muK = 0`, `a = 0`/`ΣF = 0` en equilibrio, `F = 0` ingresada por el usuario.
-- Celdas no aplicables → raya "—" con `aria-hidden`.
-- Al cambiar de escenario, los controles se reinician a los defaults del nuevo escenario (`defaultControlsFor(scenario)` → todos los elementos con Etiqueta/Valor/Vector activos).
+- **Vector**: visibilidad final = AND entre el toggle y la condición física (`ΣF ≠ 0`, `fr ≠ 0`). `ΣF` tiene su **vector apagado por defecto** (es la suma de las fuerzas, no una fuerza adicional). En el DCL, un vector oculto por el toggle conserva su etiqueta (geometría individual).
+- Fila deshabilitada cuando la magnitud es 0 (tooltip `"{id} = 0: este elemento no se dibuja"`): `fr` con `μk = 0`, `ΣF = 0`, `F = 0`.
+- Al cambiar de escenario, los controles se reinician a los defaults del nuevo escenario (`defaultControlsFor` → todos activos excepto el vector de `ΣF`).
 
 ---
 
-## 4. Renderizado de vectores y etiquetas
+## 7. Renderizado: dos subsecciones
 
-### 4.1 Vectores
+La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`DiagramSection`, props `sceneSvg`/`dclSvg`; el resto de generadores sigue usando `svg` como antes):
 
-- Longitud de flecha **fija** (constante del layout, 80px). La línea termina en la **base del triángulo**, no en la punta.
-- **`P`** (peso): vertical hacia abajo (marco del mundo), desde el borde inferior del bloque.
-- **`N`**: perpendicular a la superficie; `↑` en superficies planas, perpendicular a la rampa en el inclinado.
-- **`F`** (aplicada horizontal): borde del bloque según signo (`+` → derecha, `−` → izquierda).
-- **`fr`**: opuesta a la fuerza impulsora (horizontal: opuesta a `F`; inclinado: pendiente arriba).
-- **`T`**: desde el borde superior del bloque hacia arriba.
-- **`ΣF`** y **`a`**: flechas indicativas cerca del bloque (en el inclinado, paralelas al plano), visibles solo cuando `ΣF ≠ 0` / `a ≠ 0` respectivamente.
+- **Izquierda — Escena (`sceneSvg`)**: solo los elementos gráficos: superficie/rampa, masa (sprite) y actor. Se obtiene del `layoutScene` filtrando nodos `vector` y `label` (`renderSceneOnly` en `engine-fuerza.ts`). La escena es compacta: viewport **476×400** y superficie/rampa de **450px** (medida fija del generador de fuerza, más corta que la usada en MRUV), ya que solo representa los elementos gráficos, no movimiento.
+- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`).
 
-### 4.2 Geometría en el layout
+**Encadenamiento:** fuerzas con **igual dirección y sentido** se agrupan por ángulo (normalizado a `[0, 360)` y redondeado a grados) y se dibujan **una después de la otra**: la primera parte del borde del círculo y cada siguiente parte de la punta de la anterior (cabeza-cola). El orden dentro de un grupo sigue el de la escena (`P`, `N`, `F`, `fr`, `T`, `P∥`, `P⊥`, `ΣF`). **`ΣF` (resultante) nunca se encadena**: como es la suma del resto, se dibuja **solo** (desde el borde del círculo, `resultant: true`), para no parecer una fuerza adicional. Ejemplo: en superficie-horizontal, `F` (a la derecha) se dibuja sola; en cuerpo-colgado con `a > 0`, `T` (hacia arriba) se dibuja sola.
 
-- Vectores anclados (`P`, `N`, `F`, `fr`, `T`) parten del borde del bloque según `anchor` (`top`/`bottom`/`left`/`right`); `F`/`fr` se centran verticalmente en el borde del bloque, `P`/`N` desde el borde inferior, `T` desde el superior.
-- Vectores libres (`ΣF`, `a`) se offsetean verticalmente sobre la superficie (`FREE_FORCE_Y_OFFSET 15` / `FREE_ACCEL_Y_OFFSET 45`) o perpendicularmente a la rampa (`FREE_FORCE_PERP_OFFSET 50` / `FREE_ACCEL_PERP_OFFSET 90`).
-- En el plano inclinado el bloque rota junto con la rampa: los vectores anclados usan `angle` (grados): `N = θ−90`, `P∥ = θ`, `P⊥ = θ+90`, `fr = θ+180`, `ΣF = θ` (si positiva) o `θ+180`, `a` igual que `ΣF`.
-- El nodo `SurfaceNode` posiciona la rampa (ancho `SURFACE_WIDTH 760`) en la base del bloque, rotada `θ`.
-
-### 4.3 Etiquetas
-
-Formato estándar `{id} = {valor} {unidad}` (ej. `P = 98 N`, `ΣF = 12.5 N`). Máx. 3 decimales (`formatValue`). Estilo Inter/Roboto, sin itálica.
-
-| Etiqueta | Posición |
-|----------|----------|
-| `P` | Sobre el vector peso (o a un lado, sin superponerse al bloque) |
-| `N` | Sobre el vector normal |
-| `F` | Encima del vector fuerza aplicada |
-| `fr` | Encima del vector de rozamiento |
-| `T` | Sobre el vector tensión (arriba del bloque) |
-| `ΣF` | Junto al vector fuerza neta |
-| `a` | Junto al vector aceleración |
-| `P∥` / `P⊥` | Sobre sus vectores de componente |
-
-Identificadores con la estrategia unificada de segmentos (`renderSegments` → `<tspan>`, `identToHTML` → `<sub>` en inputs). `ΣF` se compone como `Σ` + `F` (sin subíndice); `P∥`/`P⊥` usan subíndice `∥`/`⊥`.
+**Exportar SVG/PNG** sigue usando el `svg` combinado (escena + vectores + etiquetas).
 
 ---
 
-## 5. Diagrama base (estado vacío)
+## 8. Diagrama base (estado vacío)
 
-Cuando faltan campos requeridos se renderiza únicamente:
-- Superficie (línea horizontal; sin rampa)
-- Bloque centrado, sin orientación (mirada neutra)
-- Sin vectores ni etiquetas
+Cuando faltan campos requeridos: superficie (línea horizontal, sin rampa) + masa con el sprite seleccionado, **sin actor**, sin vectores ni etiquetas. En el DCL se muestra únicamente el círculo negro.
 
 ---
 
-## 6. Página y UI
+## 9. Página y UI
 
 - Ruta `/generador/fuerza` (`src/router.tsx`), tarjeta en `HomePage` y link en `NavBar`. **Sí** se expone en navegación.
-- Layout: `grid-template-columns: 320px 1fr`, gap `1rem`, padding `2rem` (AGENTS.md > UI Conventions).
-- **Card "Datos del diagrama"** (`DiagramDataCardFuerza`): selector de escenario (radio) + `InputWithUnit` por escenario según `requiredFields`. `g` visible con default 9.8 y unidad fija `m/s²`. Los campos opcionales se marcan con "opcional". Sin botón "Calcular": el motor corre automáticamente cuando hay suficientes campos. Botón "Borrar datos".
-- **Card "Elementos del diagrama"** (`DiagramControlsCardFuerza`): tabla §3. Al cambiar de escenario, los controles se reinician a los defaults del nuevo escenario.
-- **Card "Apariencia"** (`DiagramAppearanceCard`): selector de móvil (cuadrado, persona, bicicleta, automóvil) reutilizando el patrón existente. Tipo de suelo no aplica al DCL (la superficie es línea o rampa).
-- Diagrama: `DiagramContainer` (svg/error/errorDetail).
-- **Borrar datos** resetea inputs, unidades, visibilidad, escenario y salida a defaults.
+- Layout: `grid-template-columns: 320px 1fr`, gap `1rem`, padding `2rem`.
+- **Tabs de escenario** (sub-tabs en `DiagramSection`): Suelo / Vertical / Plano inclinado / Poleas.
+- **Card "Datos del diagrama"** (`DiagramDataCardFuerza`): inputs por escenario (`m`, `F`, `θ`, `a` con `InputWithUnit`; `μk`/`μs` siempre con `PlainInput` sin unidad; `g` fija). Sin botón "Calcular". Botón "Borrar datos".
+- **Card "Elementos del diagrama"** (§6).
+- **Card "Apariencia del diagrama"** (`DiagramAppearanceCardFuerza`): selectores **Masa** y **Actor** (estilos `appearance-card`/`appearance-field`, labels con `htmlFor`/`id`). Reemplaza al selector "Móvil" de `DiagramAppearanceCard` (que sigue usándose en MRU/MRUV).
+- **`DiagramSection`**: pill **Diagrama / Gráficos** y botones **Exportar SVG** / **Exportar PNG**. En "Gráficos", solo superficie-horizontal tiene datos: "Fuerza de roce vs Fuerza aplicada" (`FrictionVsAppliedForceGraph`); los demás muestran "No hay graficos disponibles para este escenario".
+- **Borrar datos** resetea inputs (incluidos `μk`/`μs` a `'0'`), unidades, visibilidad, escenario (Suelo), masa/actor y salida a defaults.
 
 ---
 
-## 7. Notas de implementación
+## 10. Archivos
 
-- `useFuerzaDiagram` recibe `scenario` como prop (lo maneja la página); al cambiar de escenario no se borran los campos, solo se reinician los controles.
-- `useDiagramControls.resetControls(next?)` acepta un objeto opcional: la página lo usa para reiniciar los controles del nuevo escenario.
-- El engine (`PhysicsDiagramEngineFuerza`) valida los campos requeridos del escenario; con menos de los requeridos devuelve el diagrama base sin errores.
-- El campo `a` en cuerpo-colgado se convierte con `aUnit`; la aceleración resultante y las fuerzas siempre se calculan en SI.
+**Módulo `fuerza`:** `types.ts`, `errors.ts`, `validation.ts`, `physics.ts`, `inference.ts`, `scene-builder.ts`, `dcl-renderer.ts`, `index.ts`.
+
+**App / hooks / UI:** `src/app/engine-fuerza.ts` · `src/hooks/usePhysicsEngineFuerza.ts` · `useFuerzaDiagram.ts` · `src/pages/FuerzaGeneratorPage.tsx` · `DiagramDataCardFuerza.tsx` · `DiagramControlsCardFuerza.tsx` · `DiagramAppearanceCardFuerza.tsx`.
+
+**Core extendido (aditivo, no rompe MRU/MRUV/Plano Cartesiano):**
+- `types.ts` — `CharacterType` nuevos (caja/refrigerador/personas empujando), `VectorNode.angle`/`anchor`/`free`, nodo `SurfaceNode`, `actorSide`.
+- `units.ts` — `N`/`kN`, `kg`/`g`, `deg`.
+- `format.ts` — `parseIdentifier`/`identToHTML` para `P`, `N`, `F`, `fr`, `T`, `sumF`, `Px`, `Py`.
+- `layout-engine.ts` — anclas de vectores, vectores rotados/libres, superficie/rampa, actor (`ACTOR_GAP 0`).
+- `renderer.ts` — `renderVector` vertical/rotado, `renderSurface`.
+- `sprite-registry.ts` — sprites de masa y actores (raw SVG → data URI).
+- `DiagramSection.tsx` — vista dividida `sceneSvg`/`dclSvg`; `App.css` — `.diagram-section-split` (dos paneles, apilado en responsive).
+
+---
+
+## 11. Verificación
+
+- `npm run build` (typecheck + bundle, obligatorio) y `npm run lint`.
+- Smoke test de regresión: MRU, MRUV, Plano Cartesiano.
+- Smoke por escenario de Fuerza: `m ≤ 0`, `μk < 0`, `θ` fuera de rango, `μk = 0` (sin `fr`), `ΣF = 0` (sin vector), `a` no se dibuja, encadenamiento de fuerzas en DCL (resultante nunca encadenada) y toggles de visibilidad.
