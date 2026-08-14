@@ -1,5 +1,13 @@
 export type AxisType = 'x' | 'y';
-export type CharacterType = 'square' | 'person' | 'bike' | 'car';
+export type CharacterType =
+  | 'square'
+  | 'person'
+  | 'bike'
+  | 'car'
+  | 'caja-rectangular'
+  | 'refrigerador'
+  | 'persona-empujando-1'
+  | 'persona-empujando-2';
 export type GroundType = 'line' | 'grass' | 'street' | 'beach';
 export type Orientation = 'left' | 'right' | 'none' | 'up' | 'down';
 export type SemanticRole =
@@ -66,6 +74,7 @@ export interface CharacterNode extends NodeBase {
   orientation: Orientation;
   characterType?: CharacterType;
   position?: 'initial' | 'final';
+  actorSide?: 'left' | 'right';
 }
 
 export interface VectorNode extends NodeBase {
@@ -77,6 +86,7 @@ export interface VectorNode extends NodeBase {
   angle?: number;
   anchor?: 'top' | 'bottom' | 'left' | 'right' | 'center';
   free?: boolean;
+  resultant?: boolean;
 }
 
 export interface TextSegment {

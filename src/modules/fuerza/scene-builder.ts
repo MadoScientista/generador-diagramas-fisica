@@ -23,7 +23,6 @@ function hasAngle(scenario: ScenarioId): boolean {
 export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   const { scenario, controls, theta } = model;
   const FUnit = model.FUnit;
-  const aUnit = model.aUnit;
 
   const hasSurface = scenario !== 'cuerpo-colgado';
   const hasNormal =
@@ -35,20 +34,17 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
 
   const showFr = model.fr !== 0;
   const showSumF = model.sumF !== 0;
-  const showA = model.a !== 0;
   const showF = hasAppliedForce && model.F !== 0;
 
   const FPositive = model.F > 0;
   const frOpposesF = model.F >= 0;
   const sumFPositive = model.sumF >= 0;
-  const aPositive = model.a >= 0;
 
   const nAngle = theta - 90;
   const pxAngle = theta;
   const pyAngle = theta + 90;
   const frAngle = theta + 180;
   const sumFAngle = sumFPositive ? theta : theta + 180;
-  const aAngle = aPositive ? theta : theta + 180;
 
   const children: SceneGraphNode[] = [];
 
@@ -64,7 +60,16 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     type: 'character',
     visible: true,
     orientation: 'none',
-    characterType: model.characterType,
+    characterType: model.massType,
+  });
+
+  children.push({
+    id: 'actor',
+    type: 'character',
+    visible: showF,
+    orientation: 'right',
+    characterType: model.actorType,
+    actorSide: 'left',
   });
 
   children.push({
@@ -148,19 +153,9 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     vectorType: 'force',
     orientation: sumFPositive ? 'right' : 'left',
     free: true,
+    resultant: true,
     magnitude: model.sumF,
     ...(hasAngle(scenario) ? { angle: sumFAngle } : {}),
-  });
-
-  children.push({
-    id: 'vector-a',
-    type: 'vector',
-    visible: (controls.a.showVector ?? true) && showA,
-    vectorType: 'acceleration',
-    orientation: aPositive ? 'right' : 'left',
-    free: true,
-    magnitude: model.a,
-    ...(hasAngle(scenario) ? { angle: aAngle } : {}),
   });
 
   children.push(
@@ -171,8 +166,7 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     ...mkLabel('label-T', 'label-T', controls.T.showLabel && hasTension, model.T, FUnit, controls.T),
     ...mkLabel('label-Px', 'label-Px', controls.Px.showLabel && hasPx, model.Px, FUnit, controls.Px),
     ...mkLabel('label-Py', 'label-Py', controls.Py.showLabel && hasPy, model.Py, FUnit, controls.Py),
-    ...mkLabel('label-sumF', 'label-sumF', controls.sumF.showLabel && showSumF, model.sumF, FUnit, controls.sumF),
-    ...mkLabel('label-a', 'label-a', controls.a.showLabel && showA, model.a, aUnit, controls.a)
+    ...mkLabel('label-sumF', 'label-sumF', controls.sumF.showLabel && showSumF, model.sumF, FUnit, controls.sumF)
   );
 
   return {

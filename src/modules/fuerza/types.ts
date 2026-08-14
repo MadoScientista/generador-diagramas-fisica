@@ -77,8 +77,8 @@ export function defaultControlsFor(_scenario: ScenarioId): FuerzaDiagramControls
     F: { showLabel: true, showValue: true, showVector: true },
     fr: { showLabel: true, showValue: true, showVector: true },
     T: { showLabel: true, showValue: true, showVector: true },
-    sumF: { showLabel: true, showValue: true, showVector: true },
-    a: { showLabel: true, showValue: true, showVector: true },
+    sumF: { showLabel: false, showValue: false, showVector: false },
+    a: { showLabel: false, showValue: false, showVector: false },
     Px: { showLabel: true, showValue: true, showVector: true },
     Py: { showLabel: true, showValue: true, showVector: true },
   };
@@ -136,7 +136,8 @@ export interface FuerzaResult {
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
   controls?: FuerzaDiagramControls;
-  characterType?: CharacterType;
+  massType?: CharacterType;
+  actorType?: CharacterType;
 }
 
 export interface FuerzaDiagramModel {
@@ -159,5 +160,6 @@ export interface FuerzaDiagramModel {
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
   controls: FuerzaDiagramControls;
-  characterType: CharacterType;
+  massType: CharacterType;
+  actorType: CharacterType;
 }

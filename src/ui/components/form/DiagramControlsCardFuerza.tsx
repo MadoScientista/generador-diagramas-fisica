@@ -40,16 +40,16 @@ const ROWS_BY_SCENARIO: Record<ScenarioId, Array<{ title: string; rows: ControlR
   'superficie-horizontal': [
     { title: 'Peso y normal', rows: [ROW.P, ROW.N] },
     { title: 'Fuerza aplicada y rozamiento', rows: [ROW.F, ROW.fr] },
-    { title: 'Resultante y aceleracion', rows: [ROW.sumF, ROW.a] },
+    { title: 'Resultante', rows: [ROW.sumF] },
   ],
   'cuerpo-colgado': [
     { title: 'Peso y tension', rows: [ROW.P, ROW.T] },
-    { title: 'Resultante y aceleracion', rows: [ROW.sumF, ROW.a] },
+    { title: 'Resultante', rows: [ROW.sumF] },
   ],
   'plano-inclinado': [
     { title: 'Peso y componentes', rows: [ROW.P, ROW.Px, ROW.Py] },
     { title: 'Normal y rozamiento', rows: [ROW.N, ROW.fr] },
-    { title: 'Resultante y aceleracion', rows: [ROW.sumF, ROW.a] },
+    { title: 'Resultante', rows: [ROW.sumF] },
   ],
   poleas: [],
 };

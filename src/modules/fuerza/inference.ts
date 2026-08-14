@@ -3,7 +3,7 @@ import type { CharacterType } from '../../core/types.ts';
 import { defaultControlsFor } from './types.ts';
 
 export function inferFuerza(
-  result: FuerzaResult & { controls?: FuerzaDiagramControls; characterType?: CharacterType }
+  result: FuerzaResult & { controls?: FuerzaDiagramControls; massType?: CharacterType; actorType?: CharacterType }
 ): FuerzaDiagramModel {
   const controls = result.controls ?? defaultControlsFor(result.scenario);
 
@@ -27,6 +27,7 @@ export function inferFuerza(
     FUnit: result.FUnit,
     aUnit: result.aUnit,
     controls,
-    characterType: result.characterType ?? 'square',
+    massType: result.massType ?? 'caja-rectangular',
+    actorType: result.actorType ?? 'persona-empujando-1',
   };
 }
