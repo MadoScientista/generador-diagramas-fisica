@@ -674,6 +674,20 @@ body {
   height: 100%;
 }
 
+.diagram-section-split {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.diagram-section-split .diagram-section-svg {
+  border: 1px solid #e5e3da;
+  border-radius: 6px;
+  overflow: hidden;
+  padding: 0.25rem;
+}
+
 .diagram-section-placeholder {
   display: flex;
   flex-direction: column;
@@ -990,25 +1004,31 @@ body {
   font-family: var(--plano-mono);
 }
 
-/* ── MRUV (estética plano cartesiano) ─────────────────── */
+/* ── MRUV y Fuerza (estética plano cartesiano) ─────────── */
 
 .mruv-page .collapsible-card,
-.mruv-page .diagram-section-card {
+.mruv-page .diagram-section-card,
+.fuerza-page .collapsible-card,
+.fuerza-page .diagram-section-card {
   border-color: var(--plano-line);
   border-radius: 10px;
   box-shadow: 0 1px 2px rgba(31, 36, 48, 0.05), 0 10px 30px rgba(31, 36, 48, 0.06);
 }
 
-.mruv-page .collapsible-card-header {
+.mruv-page .collapsible-card-header,
+.fuerza-page .collapsible-card-header {
   border-radius: 10px 10px 0 0;
 }
 
-.mruv-page .card-header {
+.mruv-page .card-header,
+.fuerza-page .card-header {
   padding: 1.15rem 1.25rem 0.75rem;
 }
 
 .mruv-page .diagram-section-body,
-.mruv-page .graph-panel-body {
+.mruv-page .graph-panel-body,
+.fuerza-page .diagram-section-body,
+.fuerza-page .graph-panel-body {
   background:
     radial-gradient(circle, rgba(31, 36, 48, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px,
     var(--plano-paper);
@@ -1016,17 +1036,20 @@ body {
   border-radius: 8px;
 }
 
-.mruv-page .diagram-section-body {
+.mruv-page .diagram-section-body,
+.fuerza-page .diagram-section-body {
   margin: 1rem;
   min-height: 440px;
 }
 
-.mruv-page .graph-panel-body {
+.mruv-page .graph-panel-body,
+.fuerza-page .graph-panel-body {
   margin: 1rem;
   padding: 1rem;
 }
 
-.mruv-page .diagram-section-placeholder {
+.mruv-page .diagram-section-placeholder,
+.fuerza-page .diagram-section-placeholder {
   margin: 1rem;
   height: auto;
   min-height: 440px;
@@ -1037,49 +1060,65 @@ body {
   border-radius: 8px;
 }
 
-.mruv-page .diagram-section-placeholder.placeholder-error {
+.mruv-page .diagram-section-placeholder.placeholder-error,
+.fuerza-page .diagram-section-placeholder.placeholder-error {
   color: #b91c1c;
   border-color: #f3c1c1;
 }
 
-.mruv-page .view-switcher-inner {
+.mruv-page .view-switcher-inner,
+.fuerza-page .view-switcher-inner {
   background: var(--plano-paper);
   border-color: var(--plano-line);
 }
 
-.mruv-page .controls-table--mruv .controls-header {
+.mruv-page .controls-table--mruv .controls-header,
+.fuerza-page .controls-table--mruv .controls-header {
   border-bottom-color: var(--plano-line);
 }
 
-.mruv-page .controls-table--mruv .controls-row:not(.controls-header):hover .controls-cell {
+.mruv-page .controls-table--mruv .controls-row:not(.controls-header):hover .controls-cell,
+.fuerza-page .controls-table--mruv .controls-row:not(.controls-header):hover .controls-cell {
   background-color: var(--plano-paper);
 }
 
-.mruv-page .controls-group-label {
+.mruv-page .controls-group-label,
+.fuerza-page .controls-group-label {
   border-top-color: var(--plano-line);
   color: var(--plano-ink);
   opacity: 0.75;
 }
 
-.mruv-page .toggle-switch.on {
+.mruv-page .toggle-switch.on,
+.fuerza-page .toggle-switch.on {
   background: var(--plano-accent);
 }
 
 .mruv-page .input-with-unit input,
 .mruv-page .unit-select-trigger,
-.mruv-page .appearance-field select {
+.mruv-page .appearance-field select,
+.fuerza-page .input-with-unit input,
+.fuerza-page .form-field > input,
+.fuerza-page .unit-select-trigger,
+.fuerza-page .appearance-field select {
   border-color: var(--plano-line);
 }
 
 .mruv-page .collapsible-card,
-.mruv-page .diagram-section-card {
+.mruv-page .diagram-section-card,
+.fuerza-page .collapsible-card,
+.fuerza-page .diagram-section-card {
   animation: plano-rise 0.4s ease both;
 }
 
-.mruv-page .collapsible-card:nth-child(1) { animation-delay: 0.05s; }
-.mruv-page .collapsible-card:nth-child(2) { animation-delay: 0.1s; }
-.mruv-page .collapsible-card:nth-child(3) { animation-delay: 0.15s; }
-.mruv-page .diagram-section-card { animation-delay: 0.12s; }
+.mruv-page .collapsible-card:nth-child(1),
+.fuerza-page .collapsible-card:nth-child(1) { animation-delay: 0.05s; }
+.mruv-page .collapsible-card:nth-child(2),
+.fuerza-page .collapsible-card:nth-child(2) { animation-delay: 0.1s; }
+.mruv-page .collapsible-card:nth-child(3),
+.fuerza-page .collapsible-card:nth-child(3) { animation-delay: 0.15s; }
+.mruv-page .diagram-section-card,
+.fuerza-page .diagram-section-card { animation-delay: 0.12s; }
 
 .plano-presets {
   display: grid;
@@ -1261,7 +1300,9 @@ body {
   .plano-page .collapsible-card,
   .plano-page .diagram-section-card,
   .mruv-page .collapsible-card,
-  .mruv-page .diagram-section-card {
+  .mruv-page .diagram-section-card,
+  .fuerza-page .collapsible-card,
+  .fuerza-page .diagram-section-card {
     animation: none;
   }
 
@@ -1552,12 +1593,40 @@ body {
   color: #888;
 }
 
+.fuerza-page .diagram-section--stretch {
+  align-self: start;
+}
+
+.fuerza-page .diagram-section--stretch .diagram-section-card {
+  flex: none;
+}
+
+.fuerza-page .diagram-section-body {
+  margin: 0;
+  background: none;
+  border: none;
+  min-height: 440px;
+}
+
+.fuerza-page .diagram-section-split .diagram-section-svg {
+  padding: 1rem;
+  background:
+    radial-gradient(circle, rgba(31, 36, 48, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px,
+    var(--plano-paper);
+  border: 1px solid var(--plano-line);
+  border-radius: 8px;
+}
+
 /* ── Responsive ──────────────────────────────────────── */
 
 @media (max-width: 768px) {
   .generator-page {
     grid-template-columns: 1fr;
     padding: 1.5rem;
+  }
+
+  .diagram-section-split {
+    flex-direction: column;
   }
 
   .navbar {
