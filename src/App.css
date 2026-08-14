@@ -960,9 +960,7 @@ body {
   justify-content: center;
   margin: 1rem;
   padding: 1.25rem;
-  background:
-    radial-gradient(circle, rgba(31, 36, 48, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px,
-    var(--plano-paper);
+  background: white;
   border: 1px solid var(--plano-line);
   border-radius: 8px;
 }
@@ -985,7 +983,7 @@ body {
   padding: 2rem;
   text-align: center;
   color: #b91c1c;
-  background: var(--plano-paper);
+  background: white;
   border: 1px dashed #f3c1c1;
   border-radius: 8px;
   font-size: 0.9rem;
@@ -1029,9 +1027,7 @@ body {
 .mruv-page .graph-panel-body,
 .fuerza-page .diagram-section-body,
 .fuerza-page .graph-panel-body {
-  background:
-    radial-gradient(circle, rgba(31, 36, 48, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px,
-    var(--plano-paper);
+  background: white;
   border: 1px solid var(--plano-line);
   border-radius: 8px;
 }
@@ -1055,7 +1051,7 @@ body {
   min-height: 440px;
   color: #8a8a8a;
   font-style: normal;
-  background: var(--plano-paper);
+  background: white;
   border: 1px dashed var(--plano-line);
   border-radius: 8px;
 }
@@ -1610,9 +1606,7 @@ body {
 
 .fuerza-page .diagram-section-split .diagram-section-svg {
   padding: 1rem;
-  background:
-    radial-gradient(circle, rgba(31, 36, 48, 0.055) 1px, transparent 1.2px) 0 0 / 22px 22px,
-    var(--plano-paper);
+  background: white;
   border: 1px solid var(--plano-line);
   border-radius: 8px;
 }
