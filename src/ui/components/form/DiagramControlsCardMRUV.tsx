@@ -102,32 +102,25 @@ interface DiagramControlsCardMRUVProps {
   showTitle?: boolean;
 }
 
-const CONTROL_GROUPS: Array<{ title: string; rows: ControlRowDef[] }> = [
+const CONTROL_GROUPS: Array<{ rows: ControlRowDef[] }> = [
   {
-    title: 'Posición',
     rows: [
       { id: 'xi', label: 'xi', hasVector: false, hasCharacter: true },
       { id: 'xf', label: 'xf', hasVector: false, hasCharacter: true },
+      { id: 'dx', label: '\u0394x', hasVector: true, hasCharacter: false, zeroKey: 'dx' },
     ],
   },
   {
-    title: 'Velocidad',
     rows: [
       { id: 'vi', label: 'vi', hasVector: true, hasCharacter: false, zeroKey: 'vi' },
       { id: 'vf', label: 'vf', hasVector: true, hasCharacter: false, zeroKey: 'vf' },
     ],
   },
   {
-    title: 'Aceleración',
     rows: [{ id: 'a', label: 'a', hasVector: true, hasCharacter: false, zeroKey: 'a' }],
   },
   {
-    title: 'Tiempo',
     rows: [{ id: 't', label: 't', hasVector: false, hasCharacter: false }],
-  },
-  {
-    title: 'Desplazamiento',
-    rows: [{ id: 'dx', label: '\u0394x', hasVector: true, hasCharacter: false, zeroKey: 'dx' }],
   },
 ];
 
@@ -141,9 +134,9 @@ export function DiagramControlsCardMRUV({ controls, onControlChange, physicalZer
         <span className="controls-cell">Vector</span>
         <span className="controls-cell">Móvil</span>
       </div>
-      {CONTROL_GROUPS.map((group) => (
-        <Fragment key={group.title}>
-          <span className="controls-group-label">{group.title}</span>
+      {CONTROL_GROUPS.map((group, index) => (
+        <Fragment key={index}>
+          {index > 0 && <span className="controls-group-separator" aria-hidden="true" />}
           {group.rows.map((row) => {
             const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
             const rowDisabled = row.id === 'vf' && !controls.xf.showCharacter;

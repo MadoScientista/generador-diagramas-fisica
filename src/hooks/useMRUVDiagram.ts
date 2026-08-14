@@ -20,12 +20,12 @@ const ALL_FIELDS = ['xi', 'xf', 'vi', 'vf', 'a', 't'] as const;
 export function useMRUVDiagram(controls: DiagramControls, characterType: CharacterType = 'square', ground: GroundType = 'line') {
   const { engine } = usePhysicsEngineMRUV();
 
-  const [xi, setXi] = useState('');
+  const [xi, setXi] = useState('10');
   const [xf, setXf] = useState('');
-  const [vi, setVi] = useState('');
+  const [vi, setVi] = useState('10');
   const [vf, setVf] = useState('');
-  const [a, setA] = useState('');
-  const [t, setT] = useState('');
+  const [a, setA] = useState('1');
+  const [t, setT] = useState('10');
   const [xiUnit, setXiUnit] = useState<DistanceUnit>('m');
   const [xfUnit, setXfUnit] = useState<DistanceUnit>('m');
   const [viUnit, setViUnit] = useState<VelocityUnit>('m/s');
@@ -55,12 +55,12 @@ export function useMRUVDiagram(controls: DiagramControls, characterType: Charact
   const canCalculate = filledCount >= 4;
 
   const clearAll = useCallback(() => {
-    setXi('');
+    setXi('10');
     setXf('');
-    setVi('');
+    setVi('10');
     setVf('');
-    setA('');
-    setT('');
+    setA('1');
+    setT('10');
     setXiUnit('m');
     setXfUnit('m');
     setViUnit('m/s');

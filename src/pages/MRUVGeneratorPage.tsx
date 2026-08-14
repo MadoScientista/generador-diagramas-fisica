@@ -16,19 +16,19 @@ import type { DiagramControls } from '../modules/mruv/types.ts';
 
 const MRUV_DEFAULTS: DiagramControls = {
   xi: { showLabel: true, showValue: true, showCharacter: true },
-  xf: { showLabel: true, showValue: true, showCharacter: false },
+  xf: { showLabel: true, showValue: true, showCharacter: true },
   vi: { showLabel: true, showValue: true, showVector: true },
   vf: { showLabel: true, showValue: true, showVector: true },
   a: { showLabel: true, showValue: true, showVector: true },
   t: { showLabel: true, showValue: true },
-  dx: { showLabel: false, showValue: false, showVector: false },
+  dx: { showLabel: true, showValue: true, showVector: true },
 };
 
 export function MRUVGeneratorPage() {
   const { controls, handleControlChange, resetControls } = useDiagramControls(MRUV_DEFAULTS);
 
-  const [character, setCharacter] = useState<CharacterType>('square');
-  const [ground, setGround] = useState<GroundType>('line');
+  const [character, setCharacter] = useState<CharacterType>('person');
+  const [ground, setGround] = useState<GroundType>('grass');
   const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
 
   const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'apariencia') => {
@@ -85,8 +85,8 @@ export function MRUVGeneratorPage() {
   const handleClear = () => {
     clearAll();
     resetControls();
-    setCharacter('square');
-    setGround('line');
+    setCharacter('person');
+    setGround('grass');
   };
 
   return (

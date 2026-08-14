@@ -514,6 +514,13 @@ body {
   color: #888;
 }
 
+.controls-group-separator {
+  grid-column: 1 / -1;
+  margin-top: 0.25rem;
+  border-top: 1px solid #eee;
+  padding-top: 0.5rem;
+}
+
 .controls-cell.dim {
   color: #c0c0c0;
 }
@@ -1083,6 +1090,11 @@ body {
   border-top-color: var(--plano-line);
   color: var(--plano-ink);
   opacity: 0.75;
+}
+
+.mruv-page .controls-group-separator,
+.fuerza-page .controls-group-separator {
+  border-top-color: var(--plano-line);
 }
 
 .mruv-page .toggle-switch.on,

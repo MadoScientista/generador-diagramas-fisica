@@ -65,12 +65,11 @@ Tres casos visualmente distintos:
 
 ### 3.5 Agrupación por física
 
-- Secciones con micro-etiqueta en mayúsculas + divisor sutil:
-  - **Posición**: xi, xf
+- Las filas se agrupan por física, pero **sin subtítulos**: cada grupo se separa únicamente con una línea divisoria (`<span className="controls-group-separator">`).
+  - **Posición y Desplazamiento**: xi, xf, Δx
   - **Velocidad**: vi, vf
   - **Aceleración**: a
   - **Tiempo**: t
-  - **Desplazamiento**: Δx
 - Se reemplaza el zebra (`.controls-row-zebra`) por hover en fila + separadores de grupo.
 
 ### 3.6 Arquitectura del componente
@@ -89,15 +88,15 @@ function ToggleSwitch({ checked, disabled, label, onChange }: {
 }) { /* <button role="switch"> + knob */ }
 
 const CONTROL_GROUPS: Array<{
-  title: string;
   rows: Array<{ id: keyof DiagramControls; label: string; hasVector: boolean; hasCharacter: boolean }>;
 }> = [
-  { title: 'Posición', rows: [/* xi */, /* xf */] },
-  { title: 'Velocidad', rows: [/* vi */, /* vf */] },
-  { title: 'Aceleración', rows: [/* a */] },
-  { title: 'Tiempo', rows: [/* t */] },
-  { title: 'Desplazamiento', rows: [/* dx */] },
+  { rows: [/* xi */, /* xf */, /* dx */] },
+  { rows: [/* vi */, /* vf */] },
+  { rows: [/* a */] },
+  { rows: [/* t */] },
 ];
+// Los subtítulos de grupo no se renderizan: entre grupos se inserta
+// <span className="controls-group-separator" aria-hidden="true" />
 ```
 
 Lógica por fila:
@@ -115,7 +114,7 @@ Lógica por fila:
 |---------|--------|
 | `src/ui/components/form/DiagramControlsCardMRUV.tsx` | Reestructuración completa: grupos, `ToggleSwitch`, celdas "—", tooltips, auto-activación, aria-labels, hint. |
 | `src/pages/MRUVGeneratorPage.tsx` | Calcular `physicalZeros` con `useMemo` desde `resolvedValues` (SI) y pasarlo a la tarjeta. |
-| `src/App.css` | Estilos `.toggle-switch`, `.controls-hint`, `.controls-group-label`, `.controls-cell.dim`, hover de fila, estado deshabilitado. |
+| `src/App.css` | Estilos `.toggle-switch`, `.controls-hint`, `.controls-group-label`, `.controls-group-separator`, `.controls-cell.dim`, hover de fila, estado deshabilitado. |
 | `docs/consideraciones/reglas-diagramas-mruv.md` | Actualizar la descripción de la Card 2 (estados, columnas, toggles). |
 | `AGENTS.md` (opcional) | Actualizar la convención "Visibility table" si describe checkboxes. |
 
@@ -151,6 +150,12 @@ Lógica por fila:
   font-size: .65rem; font-weight: 600;
   letter-spacing: .06em; text-transform: uppercase;
   color: #888; padding: .4rem 0 .1rem;
+  border-top: 1px solid #eee;
+}
+.controls-group-separator {
+  grid-column: 1 / -1;
+  margin-top: .25rem;
+  padding-top: .5rem;
   border-top: 1px solid #eee;
 }
 .controls-cell.dim { color: #c0c0c0; }
