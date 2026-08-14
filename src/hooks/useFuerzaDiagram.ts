@@ -15,10 +15,10 @@ export function useFuerzaDiagram(
 ) {
   const { engine } = usePhysicsEngineFuerza();
 
-  const [m, setM] = useState('');
-  const [F, setF] = useState('');
-  const [muK, setMuK] = useState('0');
-  const [muS, setMuS] = useState('0');
+  const [m, setM] = useState('1');
+  const [F, setF] = useState('1');
+  const [muK, setMuK] = useState('0.1');
+  const [muS, setMuS] = useState('0.15');
   const [theta, setTheta] = useState('');
   const [a, setA] = useState('');
   const [g, setG] = useState('9.8');
@@ -46,10 +46,10 @@ export function useFuerzaDiagram(
   const allFilled = canCalculate;
 
   const clearAll = useCallback(() => {
-    setM('');
-    setF('');
-    setMuK('0');
-    setMuS('0');
+    setM('1');
+    setF('1');
+    setMuK('0.1');
+    setMuS('0.15');
     setTheta('');
     setA('');
     setG('9.8');

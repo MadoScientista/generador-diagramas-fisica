@@ -61,6 +61,7 @@ Note: engines are **not** unified yet. They duplicate the pipeline logic with di
 - **UI flow:** user fills inputs → "Calcular" resolves missing variable → auto-fill → diagram generates → toggles update SVG in real time → "Borrar datos" resets everything to defaults.
 - **Borrar datos:** resets all inputs, units, visibility toggles, character type, and diagram output to their defaults.
 - **MRUV defaults:** the MRUV generator page starts with input values `xi = 10`, `vi = 10`, `a = 1`, `t = 10` (`xf`/`vf` empty, computed by the engine), all visibility toggles ON, and appearance Persona + Pasto (`person`/`grass`). "Borrar datos" restores these defaults.
+- **Fuerza defaults & exports:** the Fuerza generator page starts with `m = 1`, `F = 1`, `muS = 0.15`, `muK = 0.1`, `g = 9.8` (`theta`/`a` empty); the friction inputs are ordered static (`muS`) before kinetic (`muK`). In the diagram tab its export buttons are **Descargar Escena** (exports `sceneSvg` as PNG, `diagrama-fuerza.png`) and **Exportar DCL** (exports `dclSvg` as PNG, `dcl-fuerza.png`), passed through `DiagramSection`'s `exportButtons` prop; the graphs tab keeps the generic "Exportar SVG"/"Exportar PNG" buttons.
 
 ## Deployment
 

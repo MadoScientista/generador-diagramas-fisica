@@ -152,6 +152,10 @@ export function FuerzaGeneratorPage() {
           noGraphsMessage="No hay graficos disponibles para este escenario."
           diagramTabLabel="Diagramas"
           graphsTabLabel="Gráfico"
+          exportButtons={[
+            { label: 'Descargar Escena', svg: isPlaceholderScenario ? null : result.sceneSvg, filename: 'diagrama-fuerza.png' },
+            { label: 'Exportar DCL', svg: isPlaceholderScenario ? null : result.dclSvg, filename: 'dcl-fuerza.png' },
+          ]}
         />
       </section>
     </div>

@@ -106,19 +106,19 @@ export function DiagramDataCardFuerza({
       )}
 
       <PlainInput
-        id="fuerza-muK"
-        label="Coeficiente de rozamiento cinetico"
-        value={values.muK}
-        placeholder="muK"
-        onChange={(val) => onValueChange('muK', val)}
-      />
-
-      <PlainInput
         id="fuerza-muS"
         label="Coeficiente de rozamiento estatico"
         value={values.muS}
         placeholder="muS"
         onChange={(val) => onValueChange('muS', val)}
+      />
+
+      <PlainInput
+        id="fuerza-muK"
+        label="Coeficiente de rozamiento cinetico"
+        value={values.muK}
+        placeholder="muK"
+        onChange={(val) => onValueChange('muK', val)}
       />
 
       {requiredFields.includes('theta') && (

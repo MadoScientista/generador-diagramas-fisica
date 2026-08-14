@@ -14,6 +14,12 @@ export interface ScenarioTab {
   label: string;
 }
 
+interface ExportAction {
+  label: string;
+  svg: string | null;
+  filename: string;
+}
+
 interface DiagramSectionProps {
   svg: string | null;
   sceneSvg?: string | null;
@@ -29,10 +35,20 @@ interface DiagramSectionProps {
   noGraphsMessage?: string;
   diagramTabLabel?: string;
   graphsTabLabel?: string;
+  exportButtons?: ExportAction[];
 }
 
 function pngName(name: string): string {
   return name.replace(/\.svg$/i, '.png');
+}
+
+function DiagramExportButton({ label, svg, filename }: ExportAction) {
+  const { exportPNG, isReady } = useExportPNG(svg, filename);
+  return (
+    <button onClick={exportPNG} disabled={!isReady} className="export-button">
+      {label}
+    </button>
+  );
 }
 
 export function DiagramSection({
@@ -50,6 +66,7 @@ export function DiagramSection({
   noGraphsMessage = 'No hay graficos disponibles para este generador',
   diagramTabLabel = 'Diagrama',
   graphsTabLabel = 'Gráficos',
+  exportButtons,
 }: DiagramSectionProps) {
   const [activeTab, setActiveTab] = useState<'diagram' | 'graphs'>('diagram');
   const [activeGraphTab, setActiveGraphTab] = useState(graphs[0]?.id ?? '');
@@ -150,12 +167,20 @@ export function DiagramSection({
           </button>
         </div>
         <div className="export-actions">
-          <button onClick={handleExportSVG} disabled={isExportDisabled} className="export-button">
-            Exportar SVG
-          </button>
-          <button onClick={handleExportPNG} disabled={isExportDisabled} className="export-button">
-            Exportar PNG
-          </button>
+          {activeTab === 'diagram' && exportButtons && exportButtons.length > 0 ? (
+            exportButtons.map((action) => (
+              <DiagramExportButton key={action.label} {...action} />
+            ))
+          ) : (
+            <>
+              <button onClick={handleExportSVG} disabled={isExportDisabled} className="export-button">
+                Exportar SVG
+              </button>
+              <button onClick={handleExportPNG} disabled={isExportDisabled} className="export-button">
+                Exportar PNG
+              </button>
+            </>
+          )}
         </div>
       </div>
 
