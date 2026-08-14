@@ -5,10 +5,13 @@ import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
 import type { FuerzaDiagramControls, ScenarioId, FuerzaFieldKey, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
 
+type FuerzaEngineResult = PipelineResult & { sceneSvg?: string; dclSvg?: string };
+
 export function useFuerzaDiagram(
   controls: FuerzaDiagramControls,
   scenario: ScenarioId,
-  characterType: CharacterType = 'square'
+  massType: CharacterType = 'caja-rectangular',
+  actorType: CharacterType = 'persona-empujando-1'
 ) {
   const { engine } = usePhysicsEngineFuerza();
 
@@ -22,12 +25,14 @@ export function useFuerzaDiagram(
   const [mUnit, setMUnit] = useState<MassUnit>('kg');
   const [FUnit, setFUnit] = useState<ForceUnit>('N');
   const [aUnit, setAUnit] = useState<AccelerationUnit>('m/s^2');
-  const [result, setResult] = useState<PipelineResult | null>(null);
+  const [result, setResult] = useState<FuerzaEngineResult | null>(null);
   const [resolvedValues, setResolvedValues] = useState<FuerzaResolvedVars | null>(null);
 
   const prevUnitsRef = useRef({ mUnit, FUnit, aUnit });
 
   const svg = result && result.type === 'success' ? result.svg : null;
+  const sceneSvg = result && result.type === 'success' ? result.sceneSvg ?? null : null;
+  const dclSvg = result && result.type === 'success' ? result.dclSvg ?? null : null;
   const error = result && result.type !== 'success' ? result.message : null;
   const errorDetail =
     result && result.type !== 'success' && 'detail' in result
@@ -93,7 +98,8 @@ export function useFuerzaDiagram(
       FUnit,
       aUnit,
       controls,
-      characterType,
+      massType,
+      actorType,
     });
 
     if (res.type === 'success' && res.resolvedValues) {
@@ -102,8 +108,8 @@ export function useFuerzaDiagram(
       setResolvedValues(null);
     }
 
-    setResult(res as PipelineResult);
-  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, characterType]);
+    setResult(res as FuerzaEngineResult);
+  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, massType, actorType]);
 
   const handleChange = useCallback((field: FuerzaFieldKey, value: string) => {
     if (field === 'm') setM(value);
@@ -131,13 +137,13 @@ export function useFuerzaDiagram(
     const id = setTimeout(() => runEngine(), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, F, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, characterType, scenario]);
+  }, [m, F, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, massType, actorType, scenario]);
 
   return {
     values: { m, F, muK, muS, theta, a, g },
     resolvedValues,
     units: { mUnit, FUnit, aUnit },
-    result: { svg, error, errorDetail },
+    result: { svg, sceneSvg, dclSvg, error, errorDetail },
     handleChange,
     handleGChange,
     handleUnitChange,

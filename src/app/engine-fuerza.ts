@@ -4,11 +4,21 @@ import type {
   PipelineError,
   SceneGraph,
   CharacterType,
+  LayoutScene,
 } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
 import type { FuerzaDiagramControls, ScenarioId, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
 import { resolveFuerza } from '../modules/fuerza/physics.ts';
+import { renderFuerzaDCL } from '../modules/fuerza/dcl-renderer.ts';
+
+const FUERZA_VIEWPORT_WIDTH = 476;
+const FUERZA_SURFACE_WIDTH = 450;
+
+const FUERZA_LAYOUT_OPTIONS = {
+  viewportWidth: FUERZA_VIEWPORT_WIDTH,
+  surfaceWidth: FUERZA_SURFACE_WIDTH,
+};
 
 interface GenerateOptions {
   moduleId: string;
@@ -18,7 +28,8 @@ interface GenerateOptions {
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
   controls: FuerzaDiagramControls;
-  characterType?: CharacterType;
+  massType?: CharacterType;
+  actorType?: CharacterType;
 }
 
 interface PipelineResultExtended {
@@ -26,9 +37,20 @@ interface PipelineResultExtended {
   message?: string;
   detail?: string;
   svg?: string;
+  sceneSvg?: string;
+  dclSvg?: string;
   layoutScene?: unknown;
   computedField?: null | string;
   resolvedValues?: FuerzaResolvedVars;
+}
+
+function renderSceneOnly(layoutScene: LayoutScene): string {
+  return render({
+    ...layoutScene,
+    nodes: layoutScene.nodes.filter(
+      (pn) => pn.node.type !== 'vector' && pn.node.type !== 'label'
+    ),
+  });
 }
 
 export class PhysicsDiagramEngineFuerza {
@@ -39,13 +61,13 @@ export class PhysicsDiagramEngineFuerza {
   }
 
   generate(opts: GenerateOptions): PipelineResultExtended {
-    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, characterType = 'square' } = opts;
+    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, massType = 'caja-rectangular', actorType = 'persona-empujando-1' } = opts;
 
     const requiredFields = FUERZA_SCENARIOS[scenario].requiredFields;
     const filledFields = requiredFields.filter((k) => rawInput[k]?.trim() !== '');
 
     if (filledFields.length < requiredFields.length) {
-      return this.renderBase(characterType);
+      return this.renderBase(massType);
     }
 
     const module = this.registry.get(moduleId);
@@ -92,7 +114,8 @@ export class PhysicsDiagramEngineFuerza {
       FUnit,
       aUnit,
       controls,
-      characterType,
+      massType,
+      actorType,
     };
 
     let diagramModel;
@@ -111,7 +134,7 @@ export class PhysicsDiagramEngineFuerza {
 
     let layoutScene;
     try {
-      layoutScene = layout(sceneGraph);
+      layoutScene = layout(sceneGraph, FUERZA_LAYOUT_OPTIONS);
     } catch (e) {
       return this.error('layout', `Error de layout: ${(e as Error).message}`);
     }
@@ -126,13 +149,15 @@ export class PhysicsDiagramEngineFuerza {
     return {
       type: 'success',
       svg,
+      sceneSvg: renderSceneOnly(layoutScene),
+      dclSvg: renderFuerzaDCL(sceneGraph),
       layoutScene,
       computedField: null,
       resolvedValues: resolved,
     };
   }
 
-  private renderBase(characterType: CharacterType = 'square'): PipelineResultExtended & { type: 'success' } {
+  private renderBase(massType: CharacterType = 'caja-rectangular'): PipelineResultExtended & { type: 'success' } {
     const baseScene: SceneGraph = {
       id: 'scene',
       type: 'scene',
@@ -149,14 +174,20 @@ export class PhysicsDiagramEngineFuerza {
           type: 'character',
           visible: true,
           orientation: 'none',
-          characterType,
+          characterType: massType,
         },
       ],
     };
 
-    const layoutScene = layout(baseScene);
+    const layoutScene = layout(baseScene, FUERZA_LAYOUT_OPTIONS);
     const svg = render(layoutScene);
-    return { type: 'success', svg, layoutScene };
+    return {
+      type: 'success',
+      svg,
+      sceneSvg: renderSceneOnly(layoutScene),
+      dclSvg: renderFuerzaDCL(baseScene),
+      layoutScene,
+    };
   }
 
   private error(type: PipelineError['type'], message: string): PipelineError {

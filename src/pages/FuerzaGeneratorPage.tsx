@@ -3,7 +3,7 @@ import { useDiagramControls } from '../hooks/useDiagramControls.ts';
 import { useFuerzaDiagram } from '../hooks/useFuerzaDiagram.ts';
 import { DiagramDataCardFuerza } from '../ui/components/form/DiagramDataCardFuerza.tsx';
 import { DiagramControlsCardFuerza } from '../ui/components/form/DiagramControlsCardFuerza.tsx';
-import { DiagramAppearanceCard } from '../ui/components/form/DiagramAppearanceCard.tsx';
+import { DiagramAppearanceCardFuerza } from '../ui/components/form/DiagramAppearanceCardFuerza.tsx';
 import { CollapsibleCard } from '../ui/components/shared/CollapsibleCard.tsx';
 import { DiagramSection, type ScenarioTab } from '../ui/components/diagram/DiagramSection.tsx';
 import { FrictionVsAppliedForceGraph } from '../ui/components/diagram/graphs/FrictionVsAppliedForceGraph.tsx';
@@ -26,7 +26,8 @@ export function FuerzaGeneratorPage() {
     defaultControlsFor(DEFAULT_SCENARIO)
   );
 
-  const [character, setCharacter] = useState<CharacterType>('square');
+  const [massType, setMassType] = useState<CharacterType>('caja-rectangular');
+  const [actorType, setActorType] = useState<CharacterType>('persona-empujando-1');
   const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
 
   const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'apariencia') => {
@@ -50,7 +51,7 @@ export function FuerzaGeneratorPage() {
     handleGChange,
     handleUnitChange,
     clearAll,
-  } = useFuerzaDiagram(controls, scenario, character);
+  } = useFuerzaDiagram(controls, scenario, massType, actorType);
 
   const physicalZeros = useMemo(() => {
     if (!resolvedValues) return undefined;
@@ -96,7 +97,8 @@ export function FuerzaGeneratorPage() {
   const handleClear = () => {
     clearAll();
     setScenario(DEFAULT_SCENARIO);
-    setCharacter('square');
+    setMassType('caja-rectangular');
+    setActorType('persona-empujando-1');
     resetControls(defaultControlsFor(DEFAULT_SCENARIO));
   };
 
@@ -125,9 +127,11 @@ export function FuerzaGeneratorPage() {
           />
         </CollapsibleCard>
         <CollapsibleCard title="Apariencia del diagrama" open={openCard === 'apariencia'} onToggle={() => handleToggleCard('apariencia')}>
-          <DiagramAppearanceCard
-            character={character}
-            onCharacterChange={setCharacter}
+          <DiagramAppearanceCardFuerza
+            massType={massType}
+            onMassTypeChange={setMassType}
+            actorType={actorType}
+            onActorTypeChange={setActorType}
           />
         </CollapsibleCard>
       </section>
@@ -135,6 +139,8 @@ export function FuerzaGeneratorPage() {
       <section className="diagram-section diagram-section--stretch">
         <DiagramSection
           svg={isPlaceholderScenario ? null : result.svg}
+          sceneSvg={isPlaceholderScenario ? null : result.sceneSvg}
+          dclSvg={isPlaceholderScenario ? null : result.dclSvg}
           error={isPlaceholderScenario ? null : result.error}
           errorDetail={isPlaceholderScenario ? null : result.errorDetail}
           diagramFilename="diagrama-fuerza.svg"
@@ -144,6 +150,8 @@ export function FuerzaGeneratorPage() {
           onScenarioChange={(id) => handleScenarioChange(id as ScenarioId)}
           placeholder={isPlaceholderScenario ? 'El escenario Poleas esta en construccion y aparecera pronto.' : undefined}
           noGraphsMessage="No hay graficos disponibles para este escenario."
+          diagramTabLabel="Diagramas"
+          graphsTabLabel="Gráfico"
         />
       </section>
     </div>

@@ -16,6 +16,8 @@ export interface ScenarioTab {
 
 interface DiagramSectionProps {
   svg: string | null;
+  sceneSvg?: string | null;
+  dclSvg?: string | null;
   error: string | null;
   errorDetail?: string | null;
   diagramFilename?: string;
@@ -25,6 +27,8 @@ interface DiagramSectionProps {
   onScenarioChange?: (id: string) => void;
   placeholder?: string;
   noGraphsMessage?: string;
+  diagramTabLabel?: string;
+  graphsTabLabel?: string;
 }
 
 function pngName(name: string): string {
@@ -33,6 +37,8 @@ function pngName(name: string): string {
 
 export function DiagramSection({
   svg,
+  sceneSvg,
+  dclSvg,
   error,
   errorDetail,
   diagramFilename = 'diagrama.svg',
@@ -42,6 +48,8 @@ export function DiagramSection({
   onScenarioChange,
   placeholder,
   noGraphsMessage = 'No hay graficos disponibles para este generador',
+  diagramTabLabel = 'Diagrama',
+  graphsTabLabel = 'Gráficos',
 }: DiagramSectionProps) {
   const [activeTab, setActiveTab] = useState<'diagram' | 'graphs'>('diagram');
   const [activeGraphTab, setActiveGraphTab] = useState(graphs[0]?.id ?? '');
@@ -128,7 +136,7 @@ export function DiagramSection({
             onClick={() => setActiveTab('diagram')}
             onKeyDown={handleViewTabKeyDown}
           >
-            Diagrama
+            {diagramTabLabel}
           </button>
           <button
             type="button"
@@ -138,7 +146,7 @@ export function DiagramSection({
             onClick={() => setActiveTab('graphs')}
             onKeyDown={handleViewTabKeyDown}
           >
-            Gráficos
+            {graphsTabLabel}
           </button>
         </div>
         <div className="export-actions">
@@ -185,6 +193,17 @@ export function DiagramSection({
             ) : !svg ? (
               <div className="diagram-section-placeholder">
                 <p>Ajusta los valores para generar el diagrama</p>
+              </div>
+            ) : sceneSvg && dclSvg ? (
+              <div className="diagram-section-body">
+                <div className="diagram-section-split">
+                  <div className="diagram-section-svg">
+                    <div dangerouslySetInnerHTML={{ __html: sceneSvg }} />
+                  </div>
+                  <div className="diagram-section-svg">
+                    <div dangerouslySetInnerHTML={{ __html: dclSvg }} />
+                  </div>
+                </div>
               </div>
             ) : (
               <div className="diagram-section-body">
