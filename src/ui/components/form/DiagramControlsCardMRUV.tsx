@@ -34,11 +34,9 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
 
   const toggleLabel = (value: boolean) => {
     onControlChange(row.id, 'showLabel', value);
-    if (!value && control.showValue) onControlChange(row.id, 'showValue', false);
   };
 
   const toggleValue = (value: boolean) => {
-    if (value && !control.showLabel) onControlChange(row.id, 'showLabel', true);
     onControlChange(row.id, 'showValue', value);
   };
 
@@ -51,7 +49,7 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
         <ToggleSwitch
           checked={control.showLabel}
           disabled={disabled}
-          label={`Mostrar etiqueta de ${row.label}`}
+          label={`Mostrar símbolo de ${row.label}`}
           title={reason}
           onChange={() => toggleLabel(!control.showLabel)}
         />
@@ -129,7 +127,7 @@ export function DiagramControlsCardMRUV({ controls, onControlChange, physicalZer
     <div className="controls-table controls-table--mruv">
       <div className="controls-row controls-header">
         <span className="controls-cell">Var</span>
-        <span className="controls-cell">Etiqueta</span>
+        <span className="controls-cell">Símbolo</span>
         <span className="controls-cell">Valor</span>
         <span className="controls-cell">Vector</span>
         <span className="controls-cell">Móvil</span>
@@ -139,13 +137,8 @@ export function DiagramControlsCardMRUV({ controls, onControlChange, physicalZer
           {index > 0 && <span className="controls-group-separator" aria-hidden="true" />}
           {group.rows.map((row) => {
             const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
-            const rowDisabled = row.id === 'vf' && !controls.xf.showCharacter;
-            const disabled = rowZero || rowDisabled;
-            const reason = rowZero
-              ? `${row.label} = 0: este elemento no se dibuja`
-              : rowDisabled
-                ? 'Activa el móvil de xf para mostrar vf'
-                : undefined;
+            const disabled = rowZero;
+            const reason = rowZero ? `${row.label} = 0: este elemento no se dibuja` : undefined;
             return (
               <ControlRowMRUV
                 key={row.id}

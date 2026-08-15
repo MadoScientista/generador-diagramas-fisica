@@ -122,3 +122,28 @@ export function buildLabelSegments(
   const text = allSegments.map(s => s.text).join('');
   return { segments: allSegments, text };
 }
+
+export function buildSymbolValueSegments(
+  prefix: string,
+  showSymbol: boolean,
+  showValue: boolean,
+  value: number,
+  unit: string
+): LabelSegments {
+  const segments: TextSegment[] = [];
+  if (showSymbol) {
+    segments.push(...parseIdentifier(prefix));
+  }
+  if (showSymbol && showValue) {
+    segments.push({ text: ' = ', dy: 0, fontSize: 14 });
+  }
+  if (showValue) {
+    segments.push(
+      { text: formatValue(value), dy: 0, fontSize: 14 },
+      { text: ' ', dy: 0, fontSize: 14 },
+      ...parseUnit(unit),
+    );
+  }
+  const text = segments.map(s => s.text).join('');
+  return { segments, text };
+}

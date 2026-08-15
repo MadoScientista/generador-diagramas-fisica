@@ -1,5 +1,5 @@
 import type { SceneGraph, SemanticRole } from '../../core/types.ts';
-import { buildLabelSegments } from '../../core/format.ts';
+import { buildSymbolValueSegments } from '../../core/format.ts';
 import { toSI } from '../../core/units.ts';
 import type { MRUVDiagramModel } from './types.ts';
 
@@ -9,11 +9,11 @@ function mkLabel(
   visible: boolean,
   value: number,
   unit: string,
-  control: { showValue: boolean }
+  control: { showLabel: boolean; showValue: boolean }
 ) {
   if (!visible) return [];
   const prefix = id.replace('label-', '');
-  const { segments, text } = buildLabelSegments(prefix, control.showValue, value, unit);
+  const { segments, text } = buildSymbolValueSegments(prefix, control.showLabel, control.showValue, value, unit);
   return [{ id, type: 'label' as const, visible: true, text, segments, semanticRole }];
 }
 
@@ -57,8 +57,8 @@ export function buildMRUVScene(model: MRUVDiagramModel): SceneGraph {
         visible: true,
         semanticRole: 'initial',
         physicalValue: toSI(model.xi, model.xiUnit, 'distance'),
-        showMarker: model.controls.xi.showLabel,
-        showLabel: model.controls.xi.showLabel,
+        showMarker: model.controls.xi.showLabel || model.controls.xi.showValue,
+        showLabel: model.controls.xi.showLabel || model.controls.xi.showValue,
       },
       {
         id: 'final-position',
@@ -66,8 +66,8 @@ export function buildMRUVScene(model: MRUVDiagramModel): SceneGraph {
         visible: true,
         semanticRole: 'final',
         physicalValue: toSI(model.xf, model.xfUnit, 'distance'),
-        showMarker: model.controls.xf.showLabel,
-        showLabel: model.controls.xf.showLabel,
+        showMarker: model.controls.xf.showLabel || model.controls.xf.showValue,
+        showLabel: model.controls.xf.showLabel || model.controls.xf.showValue,
       },
       {
         id: 'character-xi',
@@ -112,13 +112,13 @@ export function buildMRUVScene(model: MRUVDiagramModel): SceneGraph {
         magnitude: model.a,
         position: 'center',
       },
-      ...mkLabel('label-xi', 'label-xi', model.controls.xi.showLabel, model.xi, xiUnit, model.controls.xi),
-      ...mkLabel('label-xf', 'label-xf', model.controls.xf.showLabel, model.xf, xfUnit, model.controls.xf),
-      ...mkLabel('label-vi', 'label-vi', model.showViVector && model.controls.vi.showLabel && model.showCharacterXi, model.vi, viUnit, model.controls.vi),
-      ...mkLabel('label-vf', 'label-vf', model.showVfVector && model.controls.vf.showLabel && model.showCharacterXf, model.vf, vfUnit, model.controls.vf),
-      ...mkLabel('label-a', 'label-a', model.showAccelerationVector && model.controls.a.showLabel, model.a, aUnit, model.controls.a),
-      ...mkLabel('label-t', 'label-t', model.controls.t.showLabel, model.t, timeUnit, model.controls.t),
-      ...mkLabel('label-dx', 'label-dx', model.hasDisplacement && model.controls.dx.showLabel, model.dx, xiUnit, model.controls.dx),
+      ...mkLabel('label-xi', 'label-xi', model.controls.xi.showLabel || model.controls.xi.showValue, model.xi, xiUnit, model.controls.xi),
+      ...mkLabel('label-xf', 'label-xf', model.controls.xf.showLabel || model.controls.xf.showValue, model.xf, xfUnit, model.controls.xf),
+      ...mkLabel('label-vi', 'label-vi', model.showViVector && (model.controls.vi.showLabel || model.controls.vi.showValue) && model.showCharacterXi, model.vi, viUnit, model.controls.vi),
+      ...mkLabel('label-vf', 'label-vf', model.showVfVector && (model.controls.vf.showLabel || model.controls.vf.showValue) && model.showCharacterXf, model.vf, vfUnit, model.controls.vf),
+      ...mkLabel('label-a', 'label-a', model.showAccelerationVector && (model.controls.a.showLabel || model.controls.a.showValue), model.a, aUnit, model.controls.a),
+      ...mkLabel('label-t', 'label-t', model.controls.t.showLabel || model.controls.t.showValue, model.t, timeUnit, model.controls.t),
+      ...mkLabel('label-dx', 'label-dx', model.hasDisplacement && (model.controls.dx.showLabel || model.controls.dx.showValue), model.dx, xiUnit, model.controls.dx),
       {
         id: 'displacement-arrow',
         type: 'displacement-arrow',
