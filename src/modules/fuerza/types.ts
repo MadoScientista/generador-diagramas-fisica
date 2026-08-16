@@ -39,7 +39,7 @@ export const FUERZA_SCENARIOS: Record<ScenarioId, FuerzaScenarioInfo> = {
   'superficie-horizontal': {
     id: 'superficie-horizontal',
     label: 'Suelo',
-    description: 'Bloque deslizandose sobre una superficie horizontal con rozamiento cinetico opcional.',
+    description: 'Bloque sobre una superficie horizontal con rozamiento. Si F <= μs·N permanece en reposo (friccion estatica); si F > μs·N desliza con friccion cinetica.',
     requiredFields: ['m', 'F'],
     rows: ['P', 'N', 'F', 'fr', 'sumF', 'a'],
   },
@@ -53,7 +53,7 @@ export const FUERZA_SCENARIOS: Record<ScenarioId, FuerzaScenarioInfo> = {
   'plano-inclinado': {
     id: 'plano-inclinado',
     label: 'Plano inclinado',
-    description: 'Bloque sobre un plano inclinado con angulo θ y rozamiento cinetico opcional.',
+    description: 'Bloque sobre un plano inclinado con angulo θ y rozamiento. Si Px <= μs·N permanece en reposo; si Px > μs·N desliza con friccion cinetica.',
     requiredFields: ['m', 'theta'],
     rows: ['P', 'N', 'Px', 'Py', 'fr', 'sumF', 'a'],
   },

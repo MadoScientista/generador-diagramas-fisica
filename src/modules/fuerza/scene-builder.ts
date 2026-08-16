@@ -44,7 +44,12 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   const pxAngle = theta;
   const pyAngle = theta + 90;
   const frAngle = theta + 180;
-  const sumFAngle = sumFPositive ? theta : theta + 180;
+  const sumFAngle =
+    hasAngle(scenario)
+      ? (sumFPositive ? theta : theta + 180)
+      : scenario === 'cuerpo-colgado'
+        ? (sumFPositive ? 270 : 90)
+        : undefined;
 
   const children: SceneGraphNode[] = [];
 
@@ -155,7 +160,7 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     free: true,
     resultant: true,
     magnitude: model.sumF,
-    ...(hasAngle(scenario) ? { angle: sumFAngle } : {}),
+    ...(sumFAngle !== undefined ? { angle: sumFAngle } : {}),
   });
 
   children.push(

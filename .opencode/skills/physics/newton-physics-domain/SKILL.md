@@ -1,494 +1,281 @@
 ---
-name: newton-physics-domain
-description: Dominio físico para problemas de las Tres Leyes de Newton. Contiene únicamente reglas físicas, relaciones matemáticas, restricciones, inferencias y validaciones necesarias para construir ecuaciones, realizar cálculos y verificar coherencia física. No contiene información pedagógica ni reglas de representación gráfica.
----
 
-# Dominio: Tres Leyes de Newton
+name: newton-physics-domain
+description: Dominio físico para modelar problemas de las Tres Leyes de Newton y construir Diagramas de Cuerpo Libre (DCL). Contiene únicamente leyes, relaciones, restricciones y validaciones físicas necesarias para identificar fuerzas, construir DCL y formular ecuaciones de movimiento. No contiene reglas pedagógicas, de estilo visual ni de implementación.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+# Dominio: Tres Leyes de Newton y DCL
 
 ## Alcance
 
-Aplicable únicamente a:
+* Mecánica clásica.
+* Marco de referencia inercial.
+* Masa constante.
+* Movimiento traslacional.
+* Cuerpos tratados como partículas o cuerpos rígidos sin dinámica rotacional.
 
-- Mecánica clásica.
-- Marcos de referencia inerciales.
-- Masa constante.
-- Dinámica traslacional de cuerpos rígidos tratados como partículas.
-
----
-
-# Magnitudes Fundamentales
+# Magnitudes
 
 ## Fuerza
 
-Símbolo:
-
-F
-
-Unidad SI:
-
-N
-
-Tipo:
-
-Vector.
-
-Restricciones:
-
-- Puede ser positiva, negativa o nula según el sistema de referencia.
-- Se suma vectorialmente.
-
-Inferencias:
-
-- La fuerza neta determina la aceleración.
-
----
+* Símbolo: F.
+* Unidad SI: N.
+* Magnitud vectorial.
+* Toda fuerza corresponde a una interacción física.
+* La fuerza neta es la suma vectorial de las fuerzas externas.
 
 ## Masa
 
-Símbolo:
-
-m
-
-Unidad SI:
-
-kg
-
-Tipo:
-
-Escalar.
-
-Restricciones:
-
-- m ∈ ℝ
-- m > 0
-
-Validaciones:
-
-- m ≤ 0 → dominio inválido.
-
----
+* Símbolo: m.
+* Unidad SI: kg.
+* Magnitud escalar.
+* m > 0.
 
 ## Aceleración
 
-Símbolo:
+* Símbolo: a.
+* Unidad SI: m/s².
+* Magnitud vectorial.
 
-a
+# Leyes de Newton
 
-Unidad:
+## Primera Ley
 
-m/s²
+ΣF = 0 ⇒ a = 0.
 
-Tipo:
+* Si a = 0, la velocidad es constante.
+* a = 0 no implica v = 0.
 
-Vector.
-
-Inferencias:
-
-- Tiene la dirección y sentido de la fuerza neta cuando la masa es constante.
-
----
-
-# Primera Ley de Newton
-
-Condición:
-
-ΣF = 0
-
-Inferencias:
-
-- a = 0
-- El cuerpo permanece en reposo o en movimiento rectilíneo uniforme.
-
-Validaciones:
-
-- ΣF = 0 y a ≠ 0 → inconsistencia física.
-- a = 0 no implica v = 0.
-- v constante implica a = 0.
-
----
-
-# Segunda Ley de Newton
-
-Ecuación fundamental:
+## Segunda Ley
 
 ΣF = m·a
 
-Aplicabilidad:
+* Se aplica al cuerpo o sistema seleccionado.
+* Todas las fuerzas deben expresarse en la misma base antes de sumar componentes.
+* Con m > 0, ΣF y a tienen la misma dirección y sentido.
 
-- Masa constante.
-- Marco de referencia inercial.
+## Tercera Ley
 
-Despejes válidos:
-
-F = m·a
-
-a = ΣF / m
-
-m = ΣF / a
-
-Inferencias:
-
-- ΣF = 0 ⇒ a = 0.
-- ΣF ≠ 0 ⇒ a ≠ 0.
-
-Validaciones:
-
-- Toda aceleración calculada debe satisfacer ΣF = m·a.
-- Si m es constante, fuerza y aceleración son colineales.
-
----
-
-# Tercera Ley de Newton
-
-Para toda interacción entre dos cuerpos A y B:
+Para una interacción entre A y B:
 
 F(A→B) = −F(B→A)
 
-Restricciones:
+* Igual magnitud.
+* Sentido opuesto.
+* Misma línea de acción.
+* Actúan sobre cuerpos distintos.
+* Ambas fuerzas corresponden a la misma interacción.
 
-- Igual magnitud.
-- Sentido opuesto.
-- Misma línea de acción.
-- Actúan sobre cuerpos distintos.
-- Existen simultáneamente.
-
-Validaciones:
-
-- Nunca deben aparecer ambas fuerzas en el diagrama de un mismo cuerpo.
-- No pueden cancelarse entre sí durante el análisis de un único cuerpo.
-
----
-
-# Principio de Superposición
-
-La fuerza neta es la suma vectorial de todas las fuerzas externas.
-
-ΣF = ΣFi
-
-Restricciones:
-
-- No sumar magnitudes.
-- Todas las operaciones son vectoriales.
-
----
-
-# Fuerzas Habituales
+# Fuerzas
 
 ## Peso
-
-Variable:
-
-P
-
-Relación:
 
 P = m·g
 
-Dirección:
+* Requiere campo gravitatorio.
+* Dirección: campo gravitatorio local.
+* En un campo gravitatorio uniforme, g es constante.
 
-Campo gravitatorio.
+## Normal
 
-Restricciones:
-
-- Requiere existencia de campo gravitatorio.
-
-Validaciones:
-
-- Debe cumplir P = m·g.
-- Magnitud ≥ 0.
-
----
-
-## Fuerza Normal
-
-Variable:
-
-N
-
-Restricciones:
-
-- Solo existe con contacto.
-- Es perpendicular a la superficie.
-
-Validaciones:
-
-- Sin contacto → N = 0.
-- N < 0 → modelo físico inconsistente.
-
----
+* Requiere contacto entre superficies.
+* Es perpendicular a la superficie.
+* Es ejercida por la superficie sobre el cuerpo.
+* Para contacto unilateral: N ≥ 0.
 
 ## Tensión
 
-Variable:
+* Requiere cuerda, cable o elemento transmisor equivalente.
+* Actúa a lo largo del elemento.
+* Solo transmite tracción.
 
-T
+## Fuerza elástica
 
-Restricciones:
+Fe = −k·x
 
-- Solo existe mediante cuerda, cable o elemento equivalente.
-- Actúa en la dirección del elemento.
-- Solo transmite tracción.
+* k > 0.
+* Requiere deformación respecto de la posición de referencia.
+* Actúa a lo largo del elemento elástico.
+* Su sentido es restaurador.
 
-Validaciones:
-
-- No puede existir sin elemento transmisor.
-- No puede empujar.
-
----
-
-## Fuerza Elástica
-
-Variable:
-
-Fe
-
-Relación:
-
-Fe = -k·x
-
-Restricciones:
-
-- k > 0
-- Solo existe si existe deformación.
-
-Validaciones:
-
-- x = 0 ⇒ Fe = 0.
-
----
-
-## Fricción Estática
-
-Variable:
-
-Fs
-
-Relación:
+## Fricción estática
 
 0 ≤ Fs ≤ μs·N
 
-Restricciones:
+* Requiere contacto.
+* Es paralela a la superficie.
+* Se opone a la tendencia de movimiento relativo.
+* No necesariamente Fs = μs·N.
 
-- Solo existe con contacto.
-- Se opone a la tendencia de movimiento relativo.
-
-Validaciones:
-
-- Fs > μs·N → inconsistencia física.
-
----
-
-## Fricción Cinética
-
-Variable:
-
-Fk
-
-Relación:
+## Fricción cinética
 
 Fk = μk·N
 
-Restricciones:
+* Requiere contacto y deslizamiento relativo.
+* Es paralela a la superficie.
+* Se opone al movimiento relativo.
+* μk > 0.
 
-- Solo existe durante deslizamiento.
-- μk > 0
+# Sistemas de fuerzas
 
-Validaciones:
+* Una fuerza es externa o interna según el sistema seleccionado.
+* Para un cuerpo aislado, todas las fuerzas ejercidas por otros cuerpos son externas.
+* Para un sistema compuesto, las interacciones entre sus componentes son internas.
+* Las fuerzas internas no contribuyen a la fuerza neta del sistema completo.
 
-- Sin contacto → Fk = 0.
+# Construcción del DCL
 
----
+## Selección del sistema
 
-# Sistemas de Fuerzas
+1. Determinar el cuerpo o sistema que será analizado.
+2. Aislarlo conceptualmente de su entorno.
+3. Definir el límite del sistema antes de clasificar las fuerzas.
 
-## Fuerzas Externas
+## Identificación de fuerzas
 
-Contribuyen a ΣF.
+Para cada interacción del cuerpo con su entorno:
 
----
+1. Identificar el agente que ejerce la interacción.
+2. Determinar si la interacción produce una fuerza sobre el cuerpo.
+3. Determinar dirección y sentido según la naturaleza de la interacción.
+4. Incluir la fuerza en el DCL.
 
-## Fuerzas Internas
+Reglas:
 
-No modifican la fuerza neta del sistema completo.
+* Incluir todas las fuerzas externas relevantes.
+* No incluir fuerzas internas al sistema analizado.
+* No incluir fuerzas que no correspondan a una interacción existente.
+* Cada interacción debe representarse una sola vez.
 
----
+## Reglas geométricas de las fuerzas
 
-# Descomposición Vectorial
+* Peso: dirección del campo gravitatorio.
+* Normal: perpendicular a la superficie de contacto.
+* Fricción: paralela a la superficie de contacto.
+* Tensión: dirección de la cuerda o cable.
+* Fuerza elástica: dirección del eje del elemento elástico.
+* Fuerza aplicada: dirección y sentido establecidos por la interacción.
 
-Puede realizarse en cualquier sistema de coordenadas conveniente.
+## Acción-reacción en el DCL
 
-Restricciones:
+* Un DCL individual contiene únicamente la fuerza del par acción-reacción que actúa sobre el cuerpo analizado.
+* La fuerza de reacción pertenece al DCL del otro cuerpo.
+* Las fuerzas de un par acción-reacción nunca se cancelan dentro del DCL de un único cuerpo.
 
-- Todas las fuerzas deben expresarse en la misma base antes de sumarse.
+## Contactos múltiples
 
-Validaciones:
+* Cada contacto independiente puede producir su propia normal.
+* Cada contacto independiente puede producir su propia fricción.
+* La normal de cada contacto es perpendicular a su superficie.
+* La fricción de cada contacto depende del movimiento relativo en ese contacto.
 
-- No mezclar componentes pertenecientes a distintas bases.
+## Sistemas de varios cuerpos
 
----
+* Para cada cuerpo individual se construye su propio DCL.
+* Para el sistema completo se excluyen las fuerzas internas.
+* Una fuerza puede ser externa para un cuerpo e interna para un sistema que lo contiene.
+* No mezclar en un mismo DCL fuerzas correspondientes a cuerpos distintos.
 
-# Equilibrio Mecánico
+# Ejes y componentes
 
-Condición:
+* Los ejes de coordenadas deben definirse antes de formular las ecuaciones de componentes.
+* Pueden elegirse según la geometría del problema.
+* Todas las fuerzas deben expresarse en la misma base.
+* La elección de ejes no modifica las fuerzas físicas.
+* La aceleración debe expresarse en la misma base que las fuerzas.
 
-ΣF = 0
+# Reglas de modelado
 
-Inferencias:
+* La velocidad no es una fuerza.
+* La aceleración no es una fuerza.
+* La fuerza neta no es una interacción adicional.
+* No se agrega ΣF como fuerza independiente cuando ya están representadas las fuerzas que la componen.
+* El movimiento del cuerpo no constituye una fuerza.
+* ΣF = 0 no implica que el cuerpo esté en reposo.
+* La normal no es necesariamente igual al peso.
+* La fricción estática no es necesariamente μsN.
+* Acción y reacción no actúan sobre el mismo cuerpo.
 
-- a = 0
+# Validaciones
 
-No implica:
-
-- reposo.
-
-Puede existir:
-
-- movimiento con velocidad constante.
-
----
-
-# Coherencia Física
-
-## Relaciones obligatorias
-
-Debe cumplirse simultáneamente:
-
-- ΣF = m·a
-- P = m·g (cuando corresponda)
-- Fs ≤ μs·N
-- Fk = μk·N
-
----
-
-## Restricciones generales
-
-- No existen fuerzas sin interacción física.
-- Toda fuerza posee un agente que la ejerce.
-- Toda interacción produce un par acción-reacción.
-- La fuerza neta solo considera fuerzas aplicadas al mismo cuerpo.
-
----
-
-# Validaciones Automáticas
-
-## Masa
-
-Error si:
-
-- m ≤ 0
-
----
-
-## Fuerza Neta
+## General
 
 Error si:
 
-- ΣF = 0 y a ≠ 0
-- ΣF ≠ 0 y a = 0
+* m ≤ 0.
+* Una fuerza no tiene interacción física asociada.
+* Una fuerza externa relevante fue omitida.
+* Una fuerza actúa sobre otro cuerpo distinto del analizado.
+* Una fuerza aparece duplicada.
+* Una fuerza interna fue incluida en el DCL de un cuerpo donde no corresponde.
 
----
-
-## Acción-Reacción
-
-Error si:
-
-- Ambas fuerzas aparecen actuando sobre el mismo cuerpo.
-
----
-
-## Fuerza Normal
+## Newton
 
 Error si:
 
-- N < 0 bajo el supuesto de contacto.
+* ΣF = 0 y a ≠ 0.
+* ΣF ≠ 0 y a = 0.
+* Las fuerzas de acción-reacción se cancelan en el DCL de un único cuerpo.
 
----
-
-## Fricción Estática
-
-Error si:
-
-- Fs > μs·N
-
----
-
-## Fricción Cinética
+## Normal
 
 Error si:
 
-- Existe Fk sin contacto.
+* Existe N sin contacto.
+* N < 0 bajo contacto unilateral.
+* N no es perpendicular a la superficie.
 
----
+## Fricción
+
+Error si:
+
+* Existe fricción sin contacto.
+* Fs > μsN.
+* La fricción estática no se opone a la tendencia de movimiento relativo.
+* Existe fricción cinética sin deslizamiento.
+* La fricción cinética no se opone al movimiento relativo.
 
 ## Tensión
 
 Error si:
 
-- Existe tensión sin cuerda.
-- La tensión empuja.
+* Existe tensión sin elemento transmisor.
+* La tensión actúa fuera de la dirección del elemento.
+* La tensión representa compresión.
 
----
-
-## Fuerza Elástica
-
-Error si:
-
-- k ≤ 0
-- Existe fuerza elástica sin deformación.
-
----
-
-## Peso
+## Fuerza elástica
 
 Error si:
 
-- P ≠ m·g cuando g es constante.
+* k ≤ 0.
+* Existe fuerza elástica sin deformación.
+* La fuerza no actúa a lo largo del elemento.
+* La fuerza no tiene sentido restaurador.
 
----
+# Inferencias permitidas
 
-# Inferencias Permitidas
+* ΣF = 0 ⇒ a = 0.
+* a = 0 ⇒ v constante.
+* a ≠ 0 ⇒ ΣF ≠ 0.
+* Sin contacto ⇒ N = 0.
+* Sin contacto ⇒ fricción = 0.
+* Sin cuerda o elemento transmisor ⇒ T = 0.
+* Sin deformación ⇒ Fe = 0.
+* Las fuerzas de acción-reacción tienen igual magnitud y sentido opuesto, pero actúan sobre cuerpos distintos.
 
-Puede inferirse:
+# Supuestos
 
-- ΣF = 0 ⇒ a = 0.
-- a ≠ 0 ⇒ ΣF ≠ 0.
-- v constante ⇒ a = 0.
-- a = 0 ⇏ v = 0.
-- Sin contacto ⇒ N = 0.
-- Sin contacto ⇒ Fricción = 0.
-- Sin deformación ⇒ Fe = 0.
-- Sin cuerda ⇒ T = 0.
+Salvo indicación explícita del problema:
 
----
-
-# Errores Conceptuales
-
-Detectar como error:
-
-- Aplicar acción y reacción sobre el mismo cuerpo.
-- Sumar fuerzas de cuerpos distintos.
-- Aplicar ΣF = m·a a un sistema con masa variable.
-- Modelar fricción sin contacto.
-- Modelar tensión sin elemento transmisor.
-- Modelar fuerza normal sin contacto.
-- Permitir masa negativa o nula.
-- Omitir fuerzas externas declaradas en el problema.
-- Incluir fuerzas inexistentes según las condiciones físicas del problema.
-
----
-
-# Supuestos del Dominio
-
-Esta skill asume, salvo indicación explícita en el problema:
-
-- Mecánica clásica.
-- Masa constante.
-- Campo gravitatorio uniforme.
-- g constante.
-- Cuerdas ideales.
-- Poleas ideales.
-- Resortes ideales.
-- Sin efectos relativistas.
-- Sin efectos cuánticos.
-- Sin resistencia del aire.
-- Sin fuerzas no especificadas.
+* Mecánica clásica.
+* Marco de referencia inercial.
+* Masa constante.
+* Campo gravitatorio uniforme.
+* g constante.
+* Cuerdas ideales.
+* Poleas ideales.
+* Resortes ideales.
+* Sin resistencia del aire.
+* Sin efectos relativistas.
+* Sin efectos cuánticos.
+* Sin dinámica rotacional.

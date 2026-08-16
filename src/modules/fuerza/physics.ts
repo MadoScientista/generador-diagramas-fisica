@@ -36,9 +36,20 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
     case 'superficie-horizontal': {
       const F = toSI(input.F ?? 0, input.FUnit, 'force');
       const N = P;
-      const fr = muK * N;
-      const sumF = F - fr;
-      const a = sumF / mKg;
+      const fsMax = muS * N;
+      const absF = Math.abs(F);
+      let fr: number;
+      let sumF: number;
+      let a: number;
+      if (absF <= fsMax) {
+        fr = absF;
+        sumF = 0;
+        a = 0;
+      } else {
+        fr = muK * N;
+        sumF = F - Math.sign(F) * fr;
+        a = sumF / mKg;
+      }
       return {
         scenario,
         m: input.m,
@@ -60,6 +71,13 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
 
     case 'cuerpo-colgado': {
       const a = toSI(input.a ?? 0, input.aUnit, 'acceleration');
+      if (a < -gSI) {
+        throw new NewtonError(
+          NewtonErrorCategory.INVALID_DOMAIN,
+          'La aceleracion no puede ser menor que -g: la cuerda no puede empujar el cuerpo (tension negativa).',
+          'a'
+        );
+      }
       const T = mKg * (gSI + a);
       const sumF = mKg * a;
       return {
@@ -94,9 +112,19 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
       const Px = P * Math.sin(rad);
       const Py = P * Math.cos(rad);
       const N = Py;
-      const fr = muK * N;
-      const sumF = Px - fr;
-      const a = sumF / mKg;
+      const fsMax = muS * N;
+      let fr: number;
+      let sumF: number;
+      let a: number;
+      if (Px <= fsMax) {
+        fr = Px;
+        sumF = 0;
+        a = 0;
+      } else {
+        fr = muK * N;
+        sumF = Px - fr;
+        a = sumF / mKg;
+      }
       return {
         scenario,
         m: input.m,
@@ -112,7 +140,7 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
         a: fromSI(a, input.aUnit, 'acceleration'),
         theta,
         muK,
-        muS: 0,
+        muS,
       };
     }
 

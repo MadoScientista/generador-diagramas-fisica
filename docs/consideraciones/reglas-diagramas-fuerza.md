@@ -39,11 +39,11 @@ Pipeline reutilizado: `validate → solve (por escenario) → infer → buildSce
 
 | Escenario | Cálculos |
 |-----------|----------|
-| superficie-horizontal | `P = m·g`; `N = P`; `fr = μk·N`; `ΣF = F − fr` (signado); `a = ΣF/m`. `F` signada: `+` derecha / `−` izquierda; `fr` se opone a `F`. |
-| cuerpo-colgado | `P = m·g`; `T = m·(g + a)`; `ΣF = m·a`. Si `a = 0` → `T = P` (equilibrio). |
-| plano-inclinado | `P = m·g`; `P∥ = m·g·sinθ`; `P⊥ = m·g·cosθ`; `N = P⊥`; `fr = μk·N` (opuesta a `P∥`); `ΣF = P∥ − fr`; `a = ΣF/m`. |
+| superficie-horizontal | `P = m·g`; `N = P`. Si `|F| ≤ μs·N` → reposo: `fr = |F|` (estática), `ΣF = 0`, `a = 0`. Si `|F| > μs·N` → desliza: `fr = μk·N`, `ΣF = F − sign(F)·fr`, `a = ΣF/m`. `F` signada: `+` derecha / `−` izquierda; `fr` se opone a `F`. |
+| cuerpo-colgado | `P = m·g`; `T = m·(g + a)`; `ΣF = m·a`. Si `a = 0` → `T = P` (equilibrio). Validación: `a ≥ −g` (la cuerda no puede empujar; `T ≥ 0`). |
+| plano-inclinado | `P = m·g`; `P∥ = m·g·sinθ`; `P⊥ = m·g·cosθ`; `N = P⊥`. Si `P∥ ≤ μs·N` → reposo: `fr = P∥`, `ΣF = 0`, `a = 0`. Si `P∥ > μs·N` → desliza: `fr = μk·N`, `ΣF = P∥ − fr`, `a = ΣF/m`. |
 
-**Validaciones** (`NewtonError`, categorías `INVALID_DOMAIN` / `INSUFFICIENT_INPUTS` / `EQUILIBRIUM_VIOLATION` — esta última reservada, sin uso actual): `m > 0`, `g > 0`, `μk ≥ 0`, `θ ∈ (0, 90)`. `validateFuerza` valida que los campos ingresados sean numéricos. Consistencia garantizada: `P = m·g`, `ΣF = m·a`, `ΣF = 0 ⇔ a = 0`.
+**Validaciones** (`NewtonError`, categorías `INVALID_DOMAIN` / `INSUFFICIENT_INPUTS` / `EQUILIBRIUM_VIOLATION` — esta última reservada, sin uso actual): `m > 0`, `g > 0`, `μk ≥ 0`, `μs ≥ 0`, `θ ∈ (0, 90)`, `a ≥ −g` (cuerpo-colgado). `validateFuerza` valida que los campos ingresados sean numéricos. Consistencia garantizada: `P = m·g`, `ΣF = m·a`, `ΣF = 0 ⇔ a = 0`.
 
 **Notación de variables:** `F` (aplicada), `fr` (rozamiento), `N` (normal), `P` (peso), `T` (tensión), `ΣF` (neta), `a` (aceleración), `P∥`/`P⊥` (componentes del peso, internos `Px`/`Py`), `m`, `g`, `μk`, `μs`, `θ` son escalares y **no se dibujan**.
 
@@ -52,7 +52,7 @@ Pipeline reutilizado: `validate → solve (por escenario) → infer → buildSce
 ## 4. Elementos del diagrama (escena)
 
 - **Masa (bloque)**: sprite configurable en "Apariencia" — **Masa** — (`caja_rectangular.svg` default, `refrigerador.svg`). Único por escena (no hay `xi`/`xf`), centrado sobre la superficie. Sus dimensiones definen los anclajes de los vectores.
-- **Actor (persona empujando)**: sprite configurable en "Apariencia" — **Actor** — (`persona_empujando_1.svg` default, `persona_empujando_2.svg`). Solo en **superficie-horizontal** cuando `F ≠ 0`, siempre a la **izquierda** del bloque, **en contacto** (sin gap, `ACTOR_GAP 0`), empujando a la derecha (sprite sin voltear, orientación fija `'right'`, `actorSide: 'left'`).
+- **Actor (persona empujando)**: sprite configurable en "Apariencia" — **Actor** — (`persona_empujando_1.svg` default). Solo en **superficie-horizontal** cuando `F ≠ 0`, siempre a la **izquierda** del bloque, **en contacto** (sin gap, `ACTOR_GAP 0`), empujando a la derecha (sprite sin voltear, orientación fija `'right'`, `actorSide: 'left'`).
 - **Superficie**: línea horizontal (superficie-horizontal) o **rampa** a `θ` (`SurfaceNode`, `SURFACE_WIDTH 760`, rotada). El cuerpo colgado **no** tiene superficie.
 
 **Reglas de escena:** el DCL no tiene eje x ni origen (no es un diagrama de movimiento). Regla de la Tercera Ley: nunca aparecen ambas fuerzas de un par acción-reacción sobre el mismo cuerpo. La cuerda en cuerpo-colgado se representa con el vector `T` (flecha hacia arriba desde el borde superior de la masa).
@@ -61,13 +61,13 @@ Pipeline reutilizado: `validate → solve (por escenario) → infer → buildSce
 
 ## 5. Vectores y etiquetas
 
-**Vectores** (flechas negras, longitud fija 80px, no proporcional a la magnitud; la línea termina en la **base del triángulo**, no en la punta):
+**Vectores** (flechas negras; en la escena longitud fija 80px, no proporcional a la magnitud; en el DCL longitud proporcional a la magnitud, ver §7; la línea termina en la **base del triángulo**, no en la punta):
 
 - `P` — vertical hacia abajo (marco del mundo), desde el borde inferior de la masa.
 - `N` — `↑` en superficies planas; perpendicular a la rampa (`θ−90`) en el inclinado.
 - `F` — horizontal según signo (`+` → derecha, `−` → izquierda); `fr` — opuesta a la fuerza impulsora.
 - `T` — desde el borde superior hacia arriba.
-- `ΣF` — flecha indicativa (`free: true`, `resultant: true`), visibles solo cuando `ΣF ≠ 0`; en el inclinado paralela al plano (`θ` si positiva, si no `θ+180`).
+- `ΣF` — flecha indicativa (`free: true`, `resultant: true`), visibles solo cuando `ΣF ≠ 0`; en el inclinado paralela al plano (`θ` si positiva, si no `θ+180`); en cuerpo-colgado **vertical** (`270` si positiva, `90` si negativa).
 - **No se renderizan vectores que no sean fuerzas:** la aceleración `a` es una magnitud cinemática, no una fuerza, por lo que **no** se dibuja. `ΣF` es la **suma** de los vectores de fuerza y, por defecto, su vector **no** se dibuja (su etiqueta sí).
 - Plano inclinado (ángulos en grados): `N = θ−90`, `P∥ = θ`, `P⊥ = θ+90`, `fr = θ+180`.
 
@@ -100,7 +100,7 @@ Reglas de visibilidad (patrón MRUV):
 La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`DiagramSection`, props `sceneSvg`/`dclSvg`; el resto de generadores sigue usando `svg` como antes):
 
 - **Izquierda — Escena (`sceneSvg`)**: solo los elementos gráficos: superficie/rampa, masa (sprite) y actor. Se obtiene del `layoutScene` filtrando nodos `vector` y `label` (`renderSceneOnly` en `engine-fuerza.ts`). La escena es compacta: viewport **476×400** y superficie/rampa de **450px** (medida fija del generador de fuerza, más corta que la usada en MRUV), ya que solo representa los elementos gráficos, no movimiento.
-- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`).
+- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`). Las flechas son **proporcionales a la magnitud**: la mayor fuerza visible se dibuja a 80px y el resto se escala (`MIN_VECTOR_LENGTH 16px` para fuerzas muy pequeñas), por lo que el DCL refleja las proporciones reales entre fuerzas (p. ej. `N = Py < P`).
 
 **Encadenamiento:** fuerzas con **igual dirección y sentido** se agrupan por ángulo (normalizado a `[0, 360)` y redondeado a grados) y se dibujan **una después de la otra**: la primera parte del borde del círculo y cada siguiente parte de la punta de la anterior (cabeza-cola). El orden dentro de un grupo sigue el de la escena (`P`, `N`, `F`, `fr`, `T`, `P∥`, `P⊥`, `ΣF`). **`ΣF` (resultante) nunca se encadena**: como es la suma del resto, se dibuja **solo** (desde el borde del círculo, `resultant: true`), para no parecer una fuerza adicional. Ejemplo: en superficie-horizontal, `F` (a la derecha) se dibuja sola; en cuerpo-colgado con `a > 0`, `T` (hacia arriba) se dibuja sola.
 
@@ -148,4 +148,4 @@ Cuando faltan campos requeridos: superficie (línea horizontal, sin rampa) + mas
 
 - `npm run build` (typecheck + bundle, obligatorio) y `npm run lint`.
 - Smoke test de regresión: MRU, MRUV, Plano Cartesiano.
-- Smoke por escenario de Fuerza: `m ≤ 0`, `μk < 0`, `θ` fuera de rango, `μk = 0` (sin `fr`), `ΣF = 0` (sin vector), `a` no se dibuja, encadenamiento de fuerzas en DCL (resultante nunca encadenada) y toggles de visibilidad.
+- Smoke por escenario de Fuerza: `m ≤ 0`, `μk < 0`, `μs < 0`, `θ` fuera de rango, `a < −g` (cuerpo-colgado), transición estático→cinético en Suelo (`|F|` vs `μs·N`) y Plano (`P∥` vs `μs·N`), `ΣF = 0` (sin vector), `a` no se dibuja, encadenamiento de fuerzas en DCL (resultante nunca encadenada) y toggles de visibilidad.

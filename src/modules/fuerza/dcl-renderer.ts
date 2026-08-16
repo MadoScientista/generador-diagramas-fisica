@@ -14,6 +14,7 @@ const CENTER_Y = VIEWPORT_HEIGHT / 2;
 const CIRCLE_DIAMETER = 10;
 const CIRCLE_RADIUS = CIRCLE_DIAMETER / 2;
 const VECTOR_LENGTH = 80;
+const MIN_VECTOR_LENGTH = 16;
 const ARROW_SIZE = 10;
 
 interface VectorGeometry {
@@ -60,16 +61,16 @@ function vectorAngle(node: VectorNode): number {
   }
 }
 
-function standaloneGeometry(angle: number): VectorGeometry {
+function standaloneGeometry(angle: number, length: number): VectorGeometry {
   const rad = (angle * Math.PI) / 180;
   const dirX = Math.cos(rad);
   const dirY = Math.sin(rad);
   const start = { x: CENTER_X + CIRCLE_RADIUS * dirX, y: CENTER_Y + CIRCLE_RADIUS * dirY };
-  const tip = { x: start.x + VECTOR_LENGTH * dirX, y: start.y + VECTOR_LENGTH * dirY };
+  const tip = { x: start.x + length * dirX, y: start.y + length * dirY };
   return { start, tip };
 }
 
-function chainGeometries(vectors: VectorNode[]): Map<string, VectorGeometry> {
+function chainGeometries(vectors: VectorNode[], lengthOf: (v: VectorNode) => number): Map<string, VectorGeometry> {
   const map = new Map<string, VectorGeometry>();
   const groups = new Map<number, VectorNode[]>();
 
@@ -90,14 +91,14 @@ function chainGeometries(vectors: VectorNode[]): Map<string, VectorGeometry> {
       y: CENTER_Y + CIRCLE_RADIUS * dirY,
     };
     for (const v of vecs) {
-      const tip = { x: start.x + VECTOR_LENGTH * dirX, y: start.y + VECTOR_LENGTH * dirY };
+      const tip = { x: start.x + lengthOf(v) * dirX, y: start.y + lengthOf(v) * dirY };
       map.set(v.id, { start, tip });
       start = tip;
     }
   }
 
   for (const v of vectors) {
-    if (v.resultant) map.set(v.id, standaloneGeometry(vectorAngle(v)));
+    if (v.resultant) map.set(v.id, standaloneGeometry(vectorAngle(v), lengthOf(v)));
   }
 
   return map;
@@ -139,7 +140,14 @@ export function renderFuerzaDCL(scene: SceneGraph): string {
   const visibleVectors = allVectors.filter((v) => v.visible);
   const labels = nodes.filter((n): n is LabelNode => n.type === 'label' && n.visible);
 
-  const geometries = chainGeometries(visibleVectors);
+  const maxMagnitude = Math.max(0, ...visibleVectors.map((v) => Math.abs(v.magnitude ?? 0)));
+  const scale = maxMagnitude > 0 ? VECTOR_LENGTH / maxMagnitude : 1;
+  const lengthOf = (v: VectorNode) => {
+    const scaled = Math.abs(v.magnitude ?? 0) * scale;
+    return Math.max(MIN_VECTOR_LENGTH, Math.min(VECTOR_LENGTH, scaled));
+  };
+
+  const geometries = chainGeometries(visibleVectors, lengthOf);
 
   const parts: string[] = [
     `<circle cx="${CENTER_X}" cy="${CENTER_Y}" r="${CIRCLE_RADIUS}" fill="black" />`,
@@ -153,7 +161,7 @@ export function renderFuerzaDCL(scene: SceneGraph): string {
   for (const label of labels) {
     const vector = allVectors.find((v) => v.id === `vector-${label.id.replace('label-', '')}`);
     if (!vector) continue;
-    const g = vector.visible ? geometries.get(vector.id) : standaloneGeometry(vectorAngle(vector));
+    const g = vector.visible ? geometries.get(vector.id) : standaloneGeometry(vectorAngle(vector), lengthOf(vector));
     if (g) parts.push(renderLabel(label, g, vectorAngle(vector)));
   }
 
