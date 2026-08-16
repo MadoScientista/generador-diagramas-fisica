@@ -7,7 +7,14 @@ export type CharacterType =
   | 'caja-rectangular'
   | 'refrigerador'
   | 'persona-empujando-1'
-  | 'persona-empujando-2';
+  | 'hombre-empujando-1'
+  | 'hombre-empujando-2'
+  | 'mujer-empujando-1'
+  | 'mujer-empujando-2'
+  | 'hombre-tirando-1'
+  | 'hombre-tirando-2'
+  | 'mujer-tirando-1'
+  | 'mujer-tirando-2';
 export type GroundType = 'line' | 'grass' | 'street' | 'beach';
 export type Orientation = 'left' | 'right' | 'none' | 'up' | 'down';
 export type SemanticRole =
