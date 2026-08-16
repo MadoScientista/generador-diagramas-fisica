@@ -115,26 +115,30 @@ const CONTROL_GROUPS: Array<{ rows: ControlRowDef[] }> = [
     ],
   },
   {
-    rows: [{ id: 'a', label: 'a', hasVector: true, hasCharacter: false, zeroKey: 'a' }],
-  },
-  {
-    rows: [{ id: 't', label: 't', hasVector: false, hasCharacter: false }],
+    rows: [
+      { id: 'a', label: 'a', hasVector: true, hasCharacter: false, zeroKey: 'a' },
+      { id: 't', label: 't', hasVector: false, hasCharacter: false },
+    ],
   },
 ];
+
+const CONTROL_HEADER = (
+  <div className="controls-row controls-header">
+    <span className="controls-cell">Var</span>
+    <span className="controls-cell">Símbolo</span>
+    <span className="controls-cell">Valor</span>
+    <span className="controls-cell">Vector</span>
+    <span className="controls-cell">Móvil</span>
+  </div>
+);
 
 export function DiagramControlsCardMRUV({ controls, onControlChange, physicalZeros, showTitle = true }: DiagramControlsCardMRUVProps) {
   const table = (
     <div className="controls-table controls-table--mruv">
-      <div className="controls-row controls-header">
-        <span className="controls-cell">Var</span>
-        <span className="controls-cell">Símbolo</span>
-        <span className="controls-cell">Valor</span>
-        <span className="controls-cell">Vector</span>
-        <span className="controls-cell">Móvil</span>
-      </div>
       {CONTROL_GROUPS.map((group, index) => (
         <Fragment key={index}>
           {index > 0 && <span className="controls-group-separator" aria-hidden="true" />}
+          {CONTROL_HEADER}
           {group.rows.map((row) => {
             const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
             const disabled = rowZero;

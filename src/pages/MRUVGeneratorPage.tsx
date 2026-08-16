@@ -21,7 +21,7 @@ const MRUV_DEFAULTS: DiagramControls = {
   vf: { showLabel: true, showValue: true, showVector: true },
   a: { showLabel: true, showValue: true, showVector: true },
   t: { showLabel: true, showValue: true },
-  dx: { showLabel: true, showValue: true, showVector: true },
+  dx: { showLabel: false, showValue: false, showVector: false },
 };
 
 export function MRUVGeneratorPage() {

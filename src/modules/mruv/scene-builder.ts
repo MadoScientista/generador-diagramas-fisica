@@ -1,6 +1,6 @@
 import type { SceneGraph, SemanticRole } from '../../core/types.ts';
 import { buildSymbolValueSegments } from '../../core/format.ts';
-import { toSI } from '../../core/units.ts';
+import { displayUnit, toSI } from '../../core/units.ts';
 import type { MRUVDiagramModel } from './types.ts';
 
 function mkLabel(
@@ -24,6 +24,8 @@ export function buildMRUVScene(model: MRUVDiagramModel): SceneGraph {
   const vfUnit = model.vfUnit;
   const aUnit = model.aUnit;
   const timeUnit = model.timeUnit;
+  const xiLabelActive = model.controls.xi.showLabel || model.controls.xi.showValue;
+  const xiAtOrigin = model.xi === 0;
 
   return {
     id: 'scene',
@@ -49,7 +51,7 @@ export function buildMRUVScene(model: MRUVDiagramModel): SceneGraph {
         id: 'origin',
         type: 'origin',
         visible: true,
-        label: 'x = 0',
+        label: xiAtOrigin && xiLabelActive ? `xi = 0 ${displayUnit(model.xiUnit)}` : 'x = 0',
       },
       {
         id: 'initial-position',
@@ -112,7 +114,7 @@ export function buildMRUVScene(model: MRUVDiagramModel): SceneGraph {
         magnitude: model.a,
         position: 'center',
       },
-      ...mkLabel('label-xi', 'label-xi', model.controls.xi.showLabel || model.controls.xi.showValue, model.xi, xiUnit, model.controls.xi),
+      ...(xiAtOrigin ? [] : mkLabel('label-xi', 'label-xi', model.controls.xi.showLabel || model.controls.xi.showValue, model.xi, xiUnit, model.controls.xi)),
       ...mkLabel('label-xf', 'label-xf', model.controls.xf.showLabel || model.controls.xf.showValue, model.xf, xfUnit, model.controls.xf),
       ...mkLabel('label-vi', 'label-vi', model.showViVector && (model.controls.vi.showLabel || model.controls.vi.showValue) && model.showCharacterXi, model.vi, viUnit, model.controls.vi),
       ...mkLabel('label-vf', 'label-vf', model.showVfVector && (model.controls.vf.showLabel || model.controls.vf.showValue) && model.showCharacterXf, model.vf, vfUnit, model.controls.vf),

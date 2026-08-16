@@ -28,13 +28,14 @@
 ## Visibilidad (tabla de controles)
 
 - Tabla de 7 filas (`xi`, `xf`, `vi`, `vf`, `a`, `t`, `Δx`) × columnas Var/Símbolo/Valor/Vector/Móvil; las columnas no aplicables muestran "—".
+- Las filas se agrupan por física: Posición y Desplazamiento (xi/xf/Δx), Velocidad (vi/vf) y Aceleración y Tiempo (a/t); cada grupo repite la fila de nombres de columnas encima de sus toggles (sin subtítulos de grupo), separados por líneas divisorias.
 - La etiqueta se compone de dos partes independientes: **Símbolo** (`xi`) y **Valor** (`{valor} {unidad}`), unidas por ` = ` solo cuando ambas están activas.
 - El toggle Símbolo solo quita el símbolo y el signo de igual; el toggle Valor solo quita el valor.
 - El tick del eje (xi/xf) se dibuja mientras al menos una de las dos partes (Símbolo o Valor) esté activa; con ambas apagadas se quita el tick y la etiqueta.
 - Vector y Móvil son AND entre el toggle y la condición física (`vi ≠ 0`, `vf ≠ 0`, `a ≠ 0`, `Δx ≠ 0`).
 - El vector y la etiqueta de `vi`/`vf` se ocultan si su móvil (xi/xf) está desactivado, pero los toggles de `vf` nunca se deshabilitan por el estado del móvil de `xf`.
-- Filas con magnitud física 0 se deshabilitan con tooltip `"{id} = 0: este elemento no se dibuja"`; sin datos resueltos no hay ceros (solo aplica la dependencia de `vf`).
-- Todos los toggles por defecto ON.
+- Filas con magnitud física 0 se deshabilitan con tooltip `"{id} = 0: este elemento no se dibuja"`; sin datos resueltos no hay ceros físicos.
+- Todos los toggles por defecto ON, excepto `Δx` (símbolo, valor y vector apagados por defecto).
 
 ## Gráficos (x-t, v-t, a-t)
 
