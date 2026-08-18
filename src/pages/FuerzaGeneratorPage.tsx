@@ -27,7 +27,7 @@ export function FuerzaGeneratorPage() {
   );
 
   const [massType, setMassType] = useState<CharacterType>('caja-rectangular');
-  const [actorType, setActorType] = useState<CharacterType>('persona-empujando-1');
+  const [actorType, setActorType] = useState<CharacterType>('empujando-1');
   const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
 
   const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'apariencia') => {
@@ -92,13 +92,13 @@ export function FuerzaGeneratorPage() {
     ];
   }, [scenario, frictionGraphSvg]);
 
-  const isPlaceholderScenario = scenario === 'poleas';
+  const isPlaceholderScenario = scenario === 'poleas' || scenario === 'plano-inclinado';
 
   const handleClear = () => {
     clearAll();
     setScenario(DEFAULT_SCENARIO);
     setMassType('caja-rectangular');
-    setActorType('persona-empujando-1');
+    setActorType('empujando-1');
     resetControls(defaultControlsFor(DEFAULT_SCENARIO));
   };
 
@@ -148,7 +148,7 @@ export function FuerzaGeneratorPage() {
           scenarioTabs={SCENARIO_TABS}
           activeScenario={scenario}
           onScenarioChange={(id) => handleScenarioChange(id as ScenarioId)}
-          placeholder={isPlaceholderScenario ? 'El escenario Poleas esta en construccion y aparecera pronto.' : undefined}
+          placeholder={isPlaceholderScenario ? `El escenario ${SCENARIO_TABS.find(t => t.id === scenario)?.label ?? scenario} esta en construccion y aparecera pronto.` : undefined}
           noGraphsMessage="No hay graficos disponibles para este escenario."
           diagramTabLabel="Diagramas"
           graphsTabLabel="Gráfico"
