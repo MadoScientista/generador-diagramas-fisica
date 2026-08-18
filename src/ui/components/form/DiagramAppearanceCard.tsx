@@ -11,9 +11,14 @@ interface DiagramAppearanceProps {
 
 const CHARACTER_OPTIONS: Array<{ value: CharacterType; label: string }> = [
   { value: 'square', label: 'Cuadrado' },
-  { value: 'person', label: 'Persona' },
-  { value: 'bike', label: 'Bicicleta' },
-  { value: 'car', label: 'Automovil' },
+  { value: 'caminando-1', label: 'Caminando 1' },
+  { value: 'caminando-2', label: 'Caminando 2' },
+  { value: 'automovil-1', label: 'Automóvil 1' },
+  { value: 'bicicleta-1', label: 'Bicicleta 1' },
+  { value: 'bicicleta-2', label: 'Bicicleta 2' },
+  { value: 'trotando-1', label: 'Trotando 1' },
+  { value: 'paseando-perro-1', label: 'Paseando perro 1' },
+  { value: 'viendo-mapa-1', label: 'Viendo mapa 1' },
 ];
 
 const GROUND_OPTIONS: Array<{ value: GroundType; label: string }> = [

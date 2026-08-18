@@ -1,20 +1,25 @@
 export type AxisType = 'x' | 'y';
 export type CharacterType =
   | 'square'
-  | 'person'
-  | 'bike'
-  | 'car'
+  | 'caminando-1'
+  | 'caminando-2'
+  | 'automovil-1'
+  | 'bicicleta-1'
+  | 'bicicleta-2'
+  | 'paseando-perro-1'
+  | 'trotando-1'
+  | 'viendo-mapa-1'
   | 'caja-rectangular'
   | 'refrigerador'
-  | 'persona-empujando-1'
-  | 'hombre-empujando-1'
-  | 'hombre-empujando-2'
-  | 'mujer-empujando-1'
-  | 'mujer-empujando-2'
-  | 'hombre-tirando-1'
-  | 'hombre-tirando-2'
-  | 'mujer-tirando-1'
-  | 'mujer-tirando-2';
+  | 'empujando-1'
+  | 'empujando-2'
+  | 'empujando-3'
+  | 'empujando-4'
+  | 'empujando-5'
+  | 'tirando-1'
+  | 'tirando-2'
+  | 'tirando-3'
+  | 'tirando-4';
 export type GroundType = 'line' | 'grass' | 'street' | 'beach';
 export type Orientation = 'left' | 'right' | 'none' | 'up' | 'down';
 export type SemanticRole =

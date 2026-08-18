@@ -1,19 +1,31 @@
 import type { CharacterType } from './types.ts';
 
-import personaRaw from '../assets/sprites/movil/persona_caminando_1.svg?raw';
-import bikeRaw from '../assets/sprites/movil/bicicleta_1.svg?raw';
-import carRaw from '../assets/sprites/movil/automovil_1.svg?raw';
-import cajaRectangularRaw from '../assets/sprites/weights/caja_rectangular.svg?raw';
-import refrigeradorRaw from '../assets/sprites/weights/refrigerador.svg?raw';
-import personaEmpujando1Raw from '../assets/sprites/empujando/persona_empujando_1.svg?raw';
-import hombreEmpujando1Raw from '../assets/sprites/empujando/hombre_empujando_1.svg?raw';
-import hombreEmpujando2Raw from '../assets/sprites/empujando/hombre_empujando_2.svg?raw';
-import mujerEmpujando1Raw from '../assets/sprites/empujando/mujer_empujando_1.svg?raw';
-import mujerEmpujando2Raw from '../assets/sprites/empujando/mujer_empujando_2.svg?raw';
-import hombreTirando1Raw from '../assets/sprites/tirando/hombre_tirando_1.svg?raw';
-import hombreTirando2Raw from '../assets/sprites/tirando/hombre_tirando_2.svg?raw';
-import mujerTirando1Raw from '../assets/sprites/tirando/mujer_tirando_1.svg?raw';
-import mujerTirando2Raw from '../assets/sprites/tirando/mujer_tirando_2.svg?raw';
+// Movil
+import automovil1Raw from '../assets/sprites/movil/automovil_1.svg?raw';
+import caminando1Raw from "../assets/sprites/movil/caminando_1.svg?raw"
+import caminando2Raw from "../assets/sprites/movil/caminando_2.svg?raw"
+import bicicleta1Raw from "../assets/sprites/movil/bicicleta_1.svg?raw"
+import bicicleta2Raw from "../assets/sprites/movil/bicicleta_2.svg?raw"
+import paseandoPerro1Raw from "../assets/sprites/movil/paseando_perro_1.svg?raw"
+import trotando1Raw from "../assets/sprites/movil/trotando_1.svg?raw"
+import viendoMapa1Raw from "../assets/sprites/movil/viendo_mapa_1.svg?raw"
+
+// Empujando
+import empujando1Raw from "../assets/sprites/empujando/empujando_1.svg?raw"
+import empujando2Raw from "../assets/sprites/empujando/empujando_2.svg?raw"
+import empujando3Raw from "../assets/sprites/empujando/empujando_3.svg?raw"
+import empujando4Raw from "../assets/sprites/empujando/empujando_4.svg?raw"
+import empujando5Raw from "../assets/sprites/empujando/empujando_5.svg?raw"
+
+// Tirando
+import tirando1Raw from "../assets/sprites/tirando/tirando_1.svg?raw"
+import tirando2Raw from "../assets/sprites/tirando/tirando_2.svg?raw"
+import tirando3Raw from "../assets/sprites/tirando/tirando_3.svg?raw"
+import tirando4Raw from "../assets/sprites/tirando/tirando_4.svg?raw"
+
+// Pesos
+import cajaRectangularRaw from "../assets/sprites/weights/caja_rectangular.svg?raw"
+import refrigeradorRaw from "../assets/sprites/weights/refrigerador.svg?raw"
 
 export interface SpriteConfig {
   path: string;
@@ -41,80 +53,134 @@ function toDataUri(rawSvg: string): string {
   return 'data:image/svg+xml;base64,' + btoa(rawSvg);
 }
 
-const personaDims = parseSvgDimensions(personaRaw);
-const bikeDims = parseSvgDimensions(bikeRaw);
-const carDims = parseSvgDimensions(carRaw);
-const cajaRectangularDims = parseSvgDimensions(cajaRectangularRaw);
-const refrigeradorDims = parseSvgDimensions(refrigeradorRaw);
-const personaEmpujando1Dims = parseSvgDimensions(personaEmpujando1Raw);
-const hombreEmpujando1Dims = parseSvgDimensions(hombreEmpujando1Raw);
-const hombreEmpujando2Dims = parseSvgDimensions(hombreEmpujando2Raw);
-const mujerEmpujando1Dims = parseSvgDimensions(mujerEmpujando1Raw);
-const mujerEmpujando2Dims = parseSvgDimensions(mujerEmpujando2Raw);
-const hombreTirando1Dims = parseSvgDimensions(hombreTirando1Raw);
-const hombreTirando2Dims = parseSvgDimensions(hombreTirando2Raw);
-const mujerTirando1Dims = parseSvgDimensions(mujerTirando1Raw);
-const mujerTirando2Dims = parseSvgDimensions(mujerTirando2Raw);
+// Movil
+const automovil1Dims = parseSvgDimensions(automovil1Raw);
+const caminando1Dims = parseSvgDimensions(caminando1Raw)
+const caminando2Dims = parseSvgDimensions(caminando2Raw)
+const bicicleta1Dims = parseSvgDimensions(bicicleta1Raw)
+const bicicleta2Dims = parseSvgDimensions(bicicleta2Raw)
+const paseandoPerro1Dims = parseSvgDimensions(paseandoPerro1Raw) 
+const trotando1Dims = parseSvgDimensions(trotando1Raw)
+const viendoMapa1Dims = parseSvgDimensions(viendoMapa1Raw)
+
+// Empujando
+const empujando1Dims = parseSvgDimensions(empujando1Raw)
+const empujando2Dims = parseSvgDimensions(empujando2Raw)
+const empujando3Dims = parseSvgDimensions(empujando3Raw)
+const empujando4Dims = parseSvgDimensions(empujando4Raw)
+const empujando5Dims = parseSvgDimensions(empujando5Raw)
+
+// Tirando
+const tirando1Dims = parseSvgDimensions(tirando1Raw)
+const tirando2Dims = parseSvgDimensions(tirando2Raw)
+const tirando3Dims = parseSvgDimensions(tirando3Raw)
+const tirando4Dims = parseSvgDimensions(tirando4Raw)
+
+// Pesos
+const cajaRectangularDims = parseSvgDimensions(cajaRectangularRaw)
+const refrigeradorDims = parseSvgDimensions(refrigeradorRaw)
 
 export const SPRITE_REGISTRY: Record<CharacterType, SpriteConfig> = {
+  // Móvil
   square: { path: '', width: 50, height: 50 },
-  person: { path: toDataUri(personaRaw), width: personaDims.width, height: personaDims.height },
-  bike: { path: toDataUri(bikeRaw), width: bikeDims.width, height: bikeDims.height },
-  car: { path: toDataUri(carRaw), width: carDims.width, height: carDims.height },
+  'caminando-1': {
+    path: toDataUri(caminando1Raw),
+    width: caminando1Dims.width,
+    height: caminando1Dims.height,
+  },
+  'caminando-2': {
+    path: toDataUri(caminando2Raw),
+    width: caminando2Dims.width,
+    height: caminando2Dims.height,
+  },
+  'automovil-1': {
+    path: toDataUri(automovil1Raw),
+    width: automovil1Dims.width,
+    height: automovil1Dims.height,
+  },
+  'bicicleta-1': {
+    path: toDataUri(bicicleta1Raw),
+    width: bicicleta1Dims.width,
+    height: bicicleta1Dims.height,
+  },
+  'bicicleta-2': {
+    path: toDataUri(bicicleta2Raw),
+    width: bicicleta2Dims.width,
+    height: bicicleta2Dims.height,
+  },
+  'paseando-perro-1': {
+    path: toDataUri(paseandoPerro1Raw),
+    width: paseandoPerro1Dims.width,
+    height: paseandoPerro1Dims.height,
+  },
+  'trotando-1': {
+    path: toDataUri(trotando1Raw),
+    width: trotando1Dims.width,
+    height: trotando1Dims.height,
+  },
+  'viendo-mapa-1': {
+    path: toDataUri(viendoMapa1Raw),
+    width: viendoMapa1Dims.width,
+    height: viendoMapa1Dims.height,
+  },
+
+  // Pesos
   'caja-rectangular': {
     path: toDataUri(cajaRectangularRaw),
     width: cajaRectangularDims.width,
     height: cajaRectangularDims.height,
   },
-  refrigerador: {
+  'refrigerador': {
     path: toDataUri(refrigeradorRaw),
     width: refrigeradorDims.width,
     height: refrigeradorDims.height,
   },
-  'persona-empujando-1': {
-    path: toDataUri(personaEmpujando1Raw),
-    width: personaEmpujando1Dims.width,
-    height: personaEmpujando1Dims.height,
+
+  // Actores
+  'empujando-1': {
+    path: toDataUri(empujando1Raw),
+    width: empujando1Dims.width,
+    height: empujando1Dims.height,
   },
-  'hombre-empujando-1': {
-    path: toDataUri(hombreEmpujando1Raw),
-    width: hombreEmpujando1Dims.width,
-    height: hombreEmpujando1Dims.height,
+  'empujando-2': {
+    path: toDataUri(empujando2Raw),
+    width: empujando2Dims.width,
+    height: empujando2Dims.height,
   },
-  'hombre-empujando-2': {
-    path: toDataUri(hombreEmpujando2Raw),
-    width: hombreEmpujando2Dims.width,
-    height: hombreEmpujando2Dims.height,
+  'empujando-3': {
+    path: toDataUri(empujando3Raw),
+    width: empujando3Dims.width,
+    height: empujando3Dims.height,
   },
-  'mujer-empujando-1': {
-    path: toDataUri(mujerEmpujando1Raw),
-    width: mujerEmpujando1Dims.width,
-    height: mujerEmpujando1Dims.height,
+  'empujando-4': {
+    path: toDataUri(empujando4Raw),
+    width: empujando4Dims.width,
+    height: empujando4Dims.height,
   },
-  'mujer-empujando-2': {
-    path: toDataUri(mujerEmpujando2Raw),
-    width: mujerEmpujando2Dims.width,
-    height: mujerEmpujando2Dims.height,
+  'empujando-5': {
+    path: toDataUri(empujando5Raw),
+    width: empujando5Dims.width,
+    height: empujando5Dims.height,
   },
-  'hombre-tirando-1': {
-    path: toDataUri(hombreTirando1Raw),
-    width: hombreTirando1Dims.width,
-    height: hombreTirando1Dims.height,
+  'tirando-1': {
+    path: toDataUri(tirando1Raw),
+    width: tirando1Dims.width,
+    height: tirando1Dims.height,
   },
-  'hombre-tirando-2': {
-    path: toDataUri(hombreTirando2Raw),
-    width: hombreTirando2Dims.width,
-    height: hombreTirando2Dims.height,
+  'tirando-2': {
+    path: toDataUri(tirando2Raw),
+    width: tirando2Dims.width,
+    height: tirando2Dims.height,
   },
-  'mujer-tirando-1': {
-    path: toDataUri(mujerTirando1Raw),
-    width: mujerTirando1Dims.width,
-    height: mujerTirando1Dims.height,
+  'tirando-3': {
+    path: toDataUri(tirando3Raw),
+    width: tirando3Dims.width,
+    height: tirando3Dims.height,
   },
-  'mujer-tirando-2': {
-    path: toDataUri(mujerTirando2Raw),
-    width: mujerTirando2Dims.width,
-    height: mujerTirando2Dims.height,
+  'tirando-4': {
+    path: toDataUri(tirando4Raw),
+    width: tirando4Dims.width,
+    height: tirando4Dims.height,
   },
 };
 

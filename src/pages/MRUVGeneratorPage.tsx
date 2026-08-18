@@ -27,7 +27,7 @@ const MRUV_DEFAULTS: DiagramControls = {
 export function MRUVGeneratorPage() {
   const { controls, handleControlChange, resetControls } = useDiagramControls(MRUV_DEFAULTS);
 
-  const [character, setCharacter] = useState<CharacterType>('person');
+  const [character, setCharacter] = useState<CharacterType>('caminando-1');
   const [ground, setGround] = useState<GroundType>('grass');
   const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
 
@@ -85,7 +85,7 @@ export function MRUVGeneratorPage() {
   const handleClear = () => {
     clearAll();
     resetControls();
-    setCharacter('person');
+    setCharacter('caminando-1');
     setGround('grass');
   };
 

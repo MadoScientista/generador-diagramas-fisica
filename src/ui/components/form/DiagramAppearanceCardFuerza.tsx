@@ -13,15 +13,15 @@ const MASS_OPTIONS: Array<{ value: CharacterType; label: string }> = [
 ];
 
 const ACTOR_OPTIONS: Array<{ value: CharacterType; label: string }> = [
-  { value: 'persona-empujando-1', label: 'Persona empujando' },
-  { value: 'hombre-empujando-1', label: 'Hombre empujando 1' },
-  { value: 'hombre-empujando-2', label: 'Hombre empujando 2' },
-  { value: 'mujer-empujando-1', label: 'Mujer empujando 1' },
-  { value: 'mujer-empujando-2', label: 'Mujer empujando 2' },
-  { value: 'hombre-tirando-1', label: 'Hombre tirando 1' },
-  { value: 'hombre-tirando-2', label: 'Hombre tirando 2' },
-  { value: 'mujer-tirando-1', label: 'Mujer tirando 1' },
-  { value: 'mujer-tirando-2', label: 'Mujer tirando 2' },
+  { value: 'empujando-1', label: 'Empujando 1' },
+  { value: 'empujando-2', label: 'Empujando 2' },
+  { value: 'empujando-3', label: 'Empujando 3' },
+  { value: 'empujando-4', label: 'Empujando 4' },
+  { value: 'empujando-5', label: 'Empujando 5' },
+  { value: 'tirando-1', label: 'Tirando 1' },
+  { value: 'tirando-2', label: 'Tirando 2' },
+  { value: 'tirando-3', label: 'Tirando 3' },
+  { value: 'tirando-4', label: 'Tirando 4' },
 ];
 
 export function DiagramAppearanceCardFuerza({
