@@ -11,7 +11,7 @@ export function useFuerzaDiagram(
   controls: FuerzaDiagramControls,
   scenario: ScenarioId,
   massType: CharacterType = 'caja-rectangular',
-  actorType: CharacterType = 'persona-empujando-1'
+  actorType: CharacterType = 'empujando-1'
 ) {
   const { engine } = usePhysicsEngineFuerza();
 

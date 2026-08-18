@@ -61,7 +61,7 @@ export class PhysicsDiagramEngineFuerza {
   }
 
   generate(opts: GenerateOptions): PipelineResultExtended {
-    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, massType = 'caja-rectangular', actorType = 'persona-empujando-1' } = opts;
+    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, massType = 'caja-rectangular', actorType = 'empujando-1' } = opts;
 
     const requiredFields = FUERZA_SCENARIOS[scenario].requiredFields;
     const filledFields = requiredFields.filter((k) => rawInput[k]?.trim() !== '');

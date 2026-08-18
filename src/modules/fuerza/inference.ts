@@ -28,6 +28,6 @@ export function inferFuerza(
     aUnit: result.aUnit,
     controls,
     massType: result.massType ?? 'caja-rectangular',
-    actorType: result.actorType ?? 'persona-empujando-1',
+    actorType: result.actorType ?? 'empujando-1',
   };
 }
