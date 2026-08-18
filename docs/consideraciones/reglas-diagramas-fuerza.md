@@ -73,23 +73,25 @@ Pipeline reutilizado: `validate → solve (por escenario) → infer → buildSce
 
 Geometría en `src/core/layout-engine.ts`: anclas según `VectorNode.anchor` (`top`/`bottom`/`left`/`right`/`center`); vectores libres con offsets (`FREE_FORCE_Y_OFFSET 15`, `FREE_ACCEL_Y_OFFSET 45`; perpendiculares a la rampa `50`/`90`).
 
-**Etiquetas**: formato `{id} = {valor} {unidad}` (ej. `P = 98 N`), máx. 3 decimales (`formatValue`), Inter/Roboto sin itálica. `ΣF` = `Σ`+`F` (sin subíndice); `P∥`/`P⊥` con subíndice `∥`/`⊥`. Posición: horizontales → centro de la flecha 14px arriba; rotadas → punta desplazada `(10, −10)`.
+**Etiquetas en el DCL**: muestran **solo el símbolo** (ej. `P`, `N`, `F`, `fr`, `T`, `ΣF`, `P∥`, `P⊥`), sin valor ni unidad. `ΣF` = `Σ`+`F` (sin subíndice); `P∥`/`P⊥` con subíndice `∥`/`⊥`. Posición:
+- **Horizontales** (sinR ≈ 0): centradas sobre la flecha, 14px arriba del vector.
+- **Verticales con componente ascendente** (sinR < 0): a la **derecha** del vector (`tip.x + 10`), alineación superior con la base del triángulo de la punta (`dominant-baseline="hanging"`, `y = tip.y + ARROW_SIZE`).
+- **Verticales con componente descendente** (sinR > 0): a la **izquierda** del vector (`tip.x − 10`), alineación inferior con la base del triángulo de la punta (`text-anchor="end"`, `y = tip.y − ARROW_SIZE`).
 
 ---
 
 ## 6. Control de visualización de elementos
 
-Tarjeta **"Elementos del diagrama"** (`DiagramControlsCardFuerza`): tabla de **4 columnas** (Var / Etiqueta / Valor / Vector), sin columna "Móvil" (la masa es única y siempre visible). Interruptores `role="switch"` con `aria-label`, estilo `DiagramControlsCardMRUV`.
+Tarjeta **"Elementos del diagrama"** (`DiagramControlsCardFuerza`): tabla de **3 columnas** (Var / Vector / Símbolo), sin columna "Móvil" (la masa es única y siempre visible). Filas **planas** por escenario, sin subtítulos de grupo ni líneas separadoras. Interruptores `role="switch"` con `aria-label`.
 
-Filas por escenario (agrupadas por física):
-- **superficie-horizontal**: Peso y normal (`P`, `N`) · Fuerza aplicada y rozamiento (`F`, `fr`) · Resultante (`ΣF`)
-- **cuerpo-colgado**: Peso y tensión (`P`, `T`) · Resultante (`ΣF`)
-- **plano-inclinado**: Peso y componentes (`P`, `P∥`, `P⊥`) · Normal y rozamiento (`N`, `fr`) · Resultante (`ΣF`)
+Filas por escenario:
+- **superficie-horizontal**: `P`, `N`, `F`, `fr`, `ΣF`
+- **cuerpo-colgado**: `P`, `T`, `ΣF`
+- **plano-inclinado**: `P`, `P∥`, `P⊥`, `N`, `fr`, `ΣF`
 
-Reglas de visibilidad (patrón MRUV):
-- **Etiqueta** controla si el nodo se dibuja; **Valor** añade `= {valor} {unidad}`.
-- **Valor → Etiqueta**: activar Valor con Etiqueta apagada enciende Etiqueta; apagar Etiqueta apaga Valor.
+Reglas de visibilidad:
 - **Vector**: visibilidad final = AND entre el toggle y la condición física (`ΣF ≠ 0`, `fr ≠ 0`). `ΣF` tiene su **vector apagado por defecto** (es la suma de las fuerzas, no una fuerza adicional). En el DCL, un vector oculto por el toggle conserva su etiqueta (geometría individual).
+- **Símbolo**: se dibuja solo si Vector está activo. Si Vector se apaga, Símbolo se apaga automáticamente (recuerda el estado previo). Si Vector se reenciende, Símbolo vuelve a encenderse solo si estaba activo antes de que Vector se apagara.
 - Fila deshabilitada cuando la magnitud es 0 (tooltip `"{id} = 0: este elemento no se dibuja"`): `fr` con `μk = 0`, `ΣF = 0`, `F = 0`.
 - Al cambiar de escenario, los controles se reinician a los defaults del nuevo escenario (`defaultControlsFor` → todos activos excepto el vector de `ΣF`).
 
@@ -100,7 +102,7 @@ Reglas de visibilidad (patrón MRUV):
 La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`DiagramSection`, props `sceneSvg`/`dclSvg`; el resto de generadores sigue usando `svg` como antes):
 
 - **Izquierda — Escena (`sceneSvg`)**: solo los elementos gráficos: superficie/rampa, masa (sprite) y actor. Se obtiene del `layoutScene` filtrando nodos `vector` y `label` (`renderSceneOnly` en `engine-fuerza.ts`). La escena es compacta: viewport **476×400** y superficie/rampa de **450px** (medida fija del generador de fuerza, más corta que la usada en MRUV), ya que solo representa los elementos gráficos, no movimiento.
-- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`). Las flechas son **proporcionales a la magnitud**: la mayor fuerza visible se dibuja a 80px y el resto se escala (`MIN_VECTOR_LENGTH 16px` para fuerzas muy pequeñas), por lo que el DCL refleja las proporciones reales entre fuerzas (p. ej. `N = Py < P`).
+- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`). Las flechas son **proporcionales a la magnitud**: la mayor fuerza visible se dibuja a 80px y el resto se escala (`MIN_VECTOR_LENGTH 50px` para fuerzas muy pequeñas), por lo que el DCL refleja las proporciones reales entre fuerzas (p. ej. `N = Py < P`).
 
 **Encadenamiento:** fuerzas con **igual dirección y sentido** se agrupan por ángulo (normalizado a `[0, 360)` y redondeado a grados) y se dibujan **una después de la otra**: la primera parte del borde del círculo y cada siguiente parte de la punta de la anterior (cabeza-cola). El orden dentro de un grupo sigue el de la escena (`P`, `N`, `F`, `fr`, `T`, `P∥`, `P⊥`, `ΣF`). **`ΣF` (resultante) nunca se encadena**: como es la suma del resto, se dibuja **solo** (desde el borde del círculo, `resultant: true`), para no parecer una fuerza adicional. Ejemplo: en superficie-horizontal, `F` (a la derecha) se dibuja sola; en cuerpo-colgado con `a > 0`, `T` (hacia arriba) se dibuja sola.
 

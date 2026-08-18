@@ -4,6 +4,7 @@ import type {
   VectorNode,
   LabelNode,
   Point,
+  TextSegment,
 } from '../../core/types.ts';
 import { renderSegments } from '../../core/renderer.ts';
 
@@ -14,7 +15,7 @@ const CENTER_Y = VIEWPORT_HEIGHT / 2;
 const CIRCLE_DIAMETER = 10;
 const CIRCLE_RADIUS = CIRCLE_DIAMETER / 2;
 const VECTOR_LENGTH = 80;
-const MIN_VECTOR_LENGTH = 16;
+const MIN_VECTOR_LENGTH = 50;
 const ARROW_SIZE = 10;
 
 interface VectorGeometry {
@@ -120,18 +121,33 @@ function renderArrow(g: VectorGeometry, angle: number): string {
     <polygon points="${tri}" fill="black" />`;
 }
 
+function symbolOnly(segments: TextSegment[]): TextSegment[] {
+  const eqIndex = segments.findIndex((s) => s.text === ' = ');
+  return eqIndex === -1 ? segments : segments.slice(0, eqIndex);
+}
+
 function renderLabel(label: LabelNode, g: VectorGeometry, angle: number): string {
   const rad = (angle * Math.PI) / 180;
   const sinR = Math.sin(rad);
   const horizontal = Math.abs(sinR) < 1e-6;
-  const x = horizontal
-    ? (g.start.x + g.tip.x) / 2
-    : g.tip.x + 10;
-  const y = horizontal ? g.start.y - 14 : g.tip.y - 10;
-  const tspans = renderSegments(label.segments);
+  const tspans = renderSegments(symbolOnly(label.segments));
 
-  return `
+  if (horizontal) {
+    const x = (g.start.x + g.tip.x) / 2;
+    const y = g.start.y - 14;
+    return `
     <text x="${x}" y="${y}" font-family="Inter, Roboto, sans-serif" font-size="14" fill="black" text-anchor="middle">${tspans}</text>`;
+  }
+
+  if (sinR < 0) {
+    const baseY = g.tip.y + ARROW_SIZE;
+    return `
+    <text x="${g.tip.x + 10}" y="${baseY}" font-family="Inter, Roboto, sans-serif" font-size="14" fill="black" text-anchor="start" dominant-baseline="hanging">${tspans}</text>`;
+  }
+
+  const baseY = g.tip.y - ARROW_SIZE;
+  return `
+    <text x="${g.tip.x - 10}" y="${baseY}" font-family="Inter, Roboto, sans-serif" font-size="14" fill="black" text-anchor="end">${tspans}</text>`;
 }
 
 export function renderFuerzaDCL(scene: SceneGraph): string {

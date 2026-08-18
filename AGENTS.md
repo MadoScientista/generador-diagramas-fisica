@@ -18,9 +18,10 @@ Physics diagram generator deployed to GitHub Pages at `/generador-diagramas-fisi
 
 Each motion type (MRU, MRUV) is a `PhysicsModule` (interface in `src/core/types.ts:157`) that implements `validate → solve → infer → buildScene`. Modules are registered into a `ModuleRegistry`.
 
-**Two engine classes** handle this pipeline:
+**Three engine classes** handle this pipeline:
 - `PhysicsDiagramEngine` (`src/app/engine.ts`) — for MRU modules
 - `PhysicsDiagramEngineMRUV` (`src/app/engine-mruv.ts`) — for MRUV modules
+- `PhysicsDiagramEngineFuerza` (`src/app/engine-fuerza.ts`) — for force/Newton modules (outputs 3 SVGs: combined, scene-only, DCL)
 
 Note: engines are **not** unified yet. They duplicate the pipeline logic with different input shapes. MRU requires 3 fields; MRUV requires 4.
 
@@ -28,12 +29,13 @@ Note: engines are **not** unified yet. They duplicate the pipeline logic with di
 - `src/core/` — shared infrastructure: types, layout engine, SVG renderer, unit conversion, format helpers, sprite registry
 - `src/modules/mru/` — MRU module (validation, physics, inference, scene-builder)
 - `src/modules/mruv/` — MRUV module (same structure)
+- `src/modules/fuerza/` — Force/Newton module (same structure + `dcl-renderer.ts` for free-body diagram)
 - `src/app/` — engine orchestration layer
 - `src/hooks/` — React hooks wiring engines to UI (e.g., `usePhysicsEngine`, `usePhysicsEngineMRUV`, `useMRUDiagram`)
 - `src/ui/components/` — layout, form, diagram display, shared components
 - `src/pages/` — route pages; each generator page wires hooks to form + diagram components
 
-**Routing:** `HashRouter` with routes defined in `src/router.tsx`. Three generator pages under `/generador/*`.
+**Routing:** `HashRouter` with routes defined in `src/router.tsx`. Three active generators under `/generador/*`: MRUV, Fuerza, Plano Cartesiano.
 
 > **Note:** MRU and MRU v2 are excluded from navigation (NavBar/HomePage) since MRUV covers all their functionality. The code, routes, and pages remain in the repo and are still accessible via direct URL — only the UI entry points were removed.
 
@@ -56,7 +58,7 @@ Note: engines are **not** unified yet. They duplicate the pipeline logic with di
 - **Label format:** `{identifier} = {value} {unit}` (e.g. `xi = 20 m`). Exception: origin label is `x = 0` (no unit).
 - **Label style:** Inter (Roboto fallback), sans-serif, no italic. **Exception:** el generador de plano cartesiano usa IBM Plex Mono (`--plano-mono`) en los números del plano y en las etiquetas de los ejes (p. ej. `x(m)`) — no es un diagrama de física. El título de su tarjeta usa Inter, igual que las demás tarjetas.
 - **Plano cartesiano:** colores de ejes/cuadrícula/etiquetas configurables (`settings.axes.color`, `settings.grid.color`, `settings.appearance.labelColor`), tamaño de etiquetas y fondo (`white`/`transparent`) en la tarjeta "Apariencia"; plantillas rápidas en `presets.ts` (aplicadas con `applySettings`); el SVG usa `key={svg}` para animar cambios. Tokens de diseño `--plano-*` en `App.css`. Exportación SVG (`useExportSVG`) y PNG (`useExportPNG`, canvas a escala 2×, 100% client-side). La tarjeta "Ejes" (abierta por defecto, primera del acordeón) tiene el toggle de visibilidad en la fila del subtítulo **Eje X**/**Eje Y**, el rango Min/Max/Paso en un campo segmentado y un único campo **Etiqueta del eje** con el valor completo `x(m)`/`y(m)`.
-- **Visibility table:** MRU uses the 3-column checkbox pattern (Etiqueta / Valor / Vector); Valor checkbox is disabled when Etiqueta is off. Vector visibility = AND(toggle, physical condition ≠ 0). The MRUV card (`DiagramControlsCardMRUV`) is redesigned: 5 columns (Var / Símbolo / Valor / Vector / Móvil), `role="switch"` toggles with `aria-label`, rows grouped by physics — Posición y Desplazamiento (xi/xf/Δx), Velocidad (vi/vf), Aceleración y Tiempo (a/t) — separated by divider lines, with the **column header row repeated at the top of each group** (no group subtitles), "—" cells for non-applicable columns, rows disabled when the physical magnitude is 0. MRUV labels are composed from two independent parts: Símbolo (symbol + "=") and Valor (value + unit); the x-axis tick (xi/xf) renders while at least one part is on and disappears when both are off. All toggles default to ON, except Δx (símbolo/valor/vector OFF). See `docs/consideraciones/reglas-generador-mruv.md`.
+- **Visibility table:** MRU uses the 3-column checkbox pattern (Etiqueta / Valor / Vector); Valor checkbox is disabled when Etiqueta is off. Vector visibility = AND(toggle, physical condition ≠ 0). The MRUV card (`DiagramControlsCardMRUV`) is redesigned: 5 columns (Var / Símbolo / Valor / Vector / Móvil), `role="switch"` toggles with `aria-label`, rows grouped by physics — Posición y Desplazamiento (xi/xf/Δx), Velocidad (vi/vf), Aceleración y Tiempo (a/t) — separated by divider lines, with the **column header row repeated at the top of each group** (no group subtitles), "—" cells for non-applicable columns, rows disabled when the physical magnitude is 0. MRUV labels are composed from two independent parts: Símbolo (symbol + "=") and Valor (value + unit); the x-axis tick (xi/xf) renders while at least one part is on and disappears when both are off. All toggles default to ON, except Δx (símbolo/valor/vector OFF). See `docs/consideraciones/reglas-generador-mruv.md`. The Fuerza card (`DiagramControlsCardFuerza`) uses 3 columns (Var / Vector / Símbolo), flat rows without group subtitles; Vector OFF automatically disables Símbolo (which remembers its previous state for re-enabling).
 - **CollapsibleCard pattern:** header with title + rotating chevron, content hidden via conditional rendering, used for secondary card sections (default closed).
 - **UI flow:** user fills inputs → "Calcular" resolves missing variable → auto-fill → diagram generates → toggles update SVG in real time → "Borrar datos" resets everything to defaults.
 - **Borrar datos:** resets all inputs, units, visibility toggles, character type, and diagram output to their defaults.

@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { useRef } from 'react';
 import type { FuerzaDiagramControls, FuerzaElementId, ElementControls, ScenarioId } from '../../../modules/fuerza/types.ts';
 import { identToHTML } from '../../../core/format.ts';
 import { ToggleSwitch } from '../shared/ToggleSwitch.tsx';
@@ -36,21 +36,10 @@ const ROW: Record<FuerzaElementId, ControlRowDef> = {
   Py: { id: 'Py', label: 'Py', hasVector: true },
 };
 
-const ROWS_BY_SCENARIO: Record<ScenarioId, Array<{ title: string; rows: ControlRowDef[] }>> = {
-  'superficie-horizontal': [
-    { title: 'Peso y normal', rows: [ROW.P, ROW.N] },
-    { title: 'Fuerza aplicada y rozamiento', rows: [ROW.F, ROW.fr] },
-    { title: 'Resultante', rows: [ROW.sumF] },
-  ],
-  'cuerpo-colgado': [
-    { title: 'Peso y tension', rows: [ROW.P, ROW.T] },
-    { title: 'Resultante', rows: [ROW.sumF] },
-  ],
-  'plano-inclinado': [
-    { title: 'Peso y componentes', rows: [ROW.P, ROW.Px, ROW.Py] },
-    { title: 'Normal y rozamiento', rows: [ROW.N, ROW.fr] },
-    { title: 'Resultante', rows: [ROW.sumF] },
-  ],
+const ROWS_BY_SCENARIO: Record<ScenarioId, ControlRowDef[]> = {
+  'superficie-horizontal': [ROW.P, ROW.N, ROW.F, ROW.fr, ROW.sumF],
+  'cuerpo-colgado': [ROW.P, ROW.T, ROW.sumF],
+  'plano-inclinado': [ROW.P, ROW.Px, ROW.Py, ROW.N, ROW.fr, ROW.sumF],
   poleas: [],
 };
 
@@ -65,15 +54,17 @@ interface ControlRowFuerzaProps {
 function ControlRowFuerza({ row, control, onControlChange, disabled, reason }: ControlRowFuerzaProps) {
   const richLabel = identToHTML(row.label) ?? row.label;
   const showVector = control.showVector ?? false;
+  const savedLabelRef = useRef<boolean>(true);
 
-  const toggleLabel = (value: boolean) => {
-    onControlChange(row.id, 'showLabel', value);
-    if (!value && control.showValue) onControlChange(row.id, 'showValue', false);
-  };
-
-  const toggleValue = (value: boolean) => {
-    if (value && !control.showLabel) onControlChange(row.id, 'showLabel', true);
-    onControlChange(row.id, 'showValue', value);
+  const toggleVector = (next: boolean) => {
+    if (!next && control.showLabel) savedLabelRef.current = true;
+    onControlChange(row.id, 'showVector', next);
+    if (!next) {
+      onControlChange(row.id, 'showLabel', false);
+    } else if (savedLabelRef.current) {
+      onControlChange(row.id, 'showLabel', true);
+      savedLabelRef.current = false;
+    }
   };
 
   return (
@@ -82,35 +73,26 @@ function ControlRowFuerza({ row, control, onControlChange, disabled, reason }: C
         <span className="element-symbol" dangerouslySetInnerHTML={{ __html: richLabel }} />
       </span>
       <span className="controls-cell">
-        <ToggleSwitch
-          checked={control.showLabel}
-          disabled={disabled}
-          label={`Mostrar etiqueta de ${row.label}`}
-          title={reason}
-          onChange={() => toggleLabel(!control.showLabel)}
-        />
-      </span>
-      <span className="controls-cell">
-        <ToggleSwitch
-          checked={control.showValue}
-          disabled={disabled}
-          label={`Mostrar valor de ${row.label}`}
-          title={reason}
-          onChange={() => toggleValue(!control.showValue)}
-        />
-      </span>
-      <span className="controls-cell">
         {row.hasVector ? (
           <ToggleSwitch
             checked={showVector}
             disabled={disabled}
             label={`Mostrar vector de ${row.label}`}
             title={reason}
-            onChange={() => onControlChange(row.id, 'showVector', !showVector)}
+            onChange={() => toggleVector(!showVector)}
           />
         ) : (
           <span className="controls-cell dim" aria-hidden="true">—</span>
         )}
+      </span>
+      <span className="controls-cell">
+        <ToggleSwitch
+          checked={control.showLabel}
+          disabled={disabled || !showVector}
+          label={`Mostrar símbolo de ${row.label}`}
+          title={reason}
+          onChange={() => onControlChange(row.id, 'showLabel', !control.showLabel)}
+        />
       </span>
     </div>
   );
@@ -139,35 +121,29 @@ export function DiagramControlsCardFuerza({
         Este escenario aun no tiene elementos configurables.
       </p>
     ) : (
-      <div className="controls-table controls-table--mruv">
+      <div className="controls-table controls-table--mruv controls-table--fuerza">
         <div className="controls-row controls-header">
           <span className="controls-cell">Var</span>
-          <span className="controls-cell">Etiqueta</span>
-          <span className="controls-cell">Valor</span>
           <span className="controls-cell">Vector</span>
+          <span className="controls-cell">Símbolo</span>
         </div>
-        {groups.map((group) => (
-          <Fragment key={group.title}>
-            <span className="controls-group-label">{group.title}</span>
-            {group.rows.map((row) => {
-              const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
-              const disabled = rowZero;
-              const reason = rowZero
-                ? `${row.label} = 0: este elemento no se dibuja`
-                : undefined;
-              return (
-                <ControlRowFuerza
-                  key={row.id}
-                  row={row}
-                  control={controls[row.id]}
-                  onControlChange={onControlChange}
-                  disabled={disabled}
-                  reason={reason}
-                />
-              );
-            })}
-          </Fragment>
-        ))}
+        {groups.map((row) => {
+          const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
+          const disabled = rowZero;
+          const reason = rowZero
+            ? `${row.label} = 0: este elemento no se dibuja`
+            : undefined;
+          return (
+            <ControlRowFuerza
+              key={row.id}
+              row={row}
+              control={controls[row.id]}
+              onControlChange={onControlChange}
+              disabled={disabled}
+              reason={reason}
+            />
+          );
+        })}
       </div>
     );
 
