@@ -1083,6 +1083,10 @@ body {
   grid-template-columns: 60px repeat(2, 1fr);
 }
 
+.controls-table--escenario {
+  grid-template-columns: 60px repeat(3, 1fr);
+}
+
 .mruv-page .controls-table--mruv .controls-row:not(.controls-header):hover .controls-cell,
 .fuerza-page .controls-table--mruv .controls-row:not(.controls-header):hover .controls-cell {
   background-color: var(--plano-paper);

@@ -223,7 +223,7 @@ export function DiagramSection({
               <div className="diagram-section-body">
                 <div className="diagram-section-split">
                   <div className="diagram-section-svg">
-                    <div dangerouslySetInnerHTML={{ __html: sceneSvg }} />
+                    <div dangerouslySetInnerHTML={{ __html: svg! }} />
                   </div>
                   <div className="diagram-section-svg">
                     <div dangerouslySetInnerHTML={{ __html: dclSvg }} />

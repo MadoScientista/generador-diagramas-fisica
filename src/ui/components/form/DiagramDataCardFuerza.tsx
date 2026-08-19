@@ -98,7 +98,7 @@ export function DiagramDataCardFuerza({
             id="fuerza-F"
             label="Fuerza 1"
             value={values.F}
-            placeholder="F\u2081"
+            placeholder="F1"
             unit={units.FUnit}
             units={FORCE_UNITS}
             onChange={(val) => onValueChange('F', val)}
@@ -108,7 +108,7 @@ export function DiagramDataCardFuerza({
             id="fuerza-F2"
             label="Fuerza 2"
             value={values.F2}
-            placeholder="F\u2082"
+            placeholder="F2"
             unit={units.FUnit}
             units={FORCE_UNITS}
             onChange={(val) => onValueChange('F2', val)}

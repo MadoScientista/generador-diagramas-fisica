@@ -28,8 +28,8 @@ interface ControlRowDef {
 const ROW: Record<FuerzaElementId, ControlRowDef> = {
   P: { id: 'P', label: 'P', hasVector: true },
   N: { id: 'N', label: 'N', hasVector: true },
-  F: { id: 'F', label: 'F\u2081', hasVector: true, zeroKey: 'F' },
-  F2: { id: 'F2', label: 'F\u2082', hasVector: true, zeroKey: 'F2' },
+  F: { id: 'F', label: 'F1', hasVector: true, zeroKey: 'F' },
+  F2: { id: 'F2', label: 'F2', hasVector: true, zeroKey: 'F2' },
   fr: { id: 'fr', label: 'Fr', hasVector: true, zeroKey: 'fr' },
   T: { id: 'T', label: 'T', hasVector: true },
   sumF: { id: 'sumF', label: '\u03A3F', hasVector: true, zeroKey: 'sumF' },
@@ -153,7 +153,7 @@ export function DiagramControlsCardFuerza({
 
   return (
     <div className="card">
-      <h3>Elementos del diagrama</h3>
+      <h3>Elementos DCL</h3>
       {table}
     </div>
   );

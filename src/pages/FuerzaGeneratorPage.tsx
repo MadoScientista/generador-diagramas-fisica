@@ -3,13 +3,14 @@ import { useDiagramControls } from '../hooks/useDiagramControls.ts';
 import { useFuerzaDiagram } from '../hooks/useFuerzaDiagram.ts';
 import { DiagramDataCardFuerza } from '../ui/components/form/DiagramDataCardFuerza.tsx';
 import { DiagramControlsCardFuerza } from '../ui/components/form/DiagramControlsCardFuerza.tsx';
+import { DiagramControlsCardEscenario } from '../ui/components/form/DiagramControlsCardEscenario.tsx';
 import { DiagramAppearanceCardFuerza } from '../ui/components/form/DiagramAppearanceCardFuerza.tsx';
 import { CollapsibleCard } from '../ui/components/shared/CollapsibleCard.tsx';
 import { DiagramSection, type ScenarioTab } from '../ui/components/diagram/DiagramSection.tsx';
 import { FrictionVsAppliedForceGraph } from '../ui/components/diagram/graphs/FrictionVsAppliedForceGraph.tsx';
 import type { CharacterType, GroundType } from '../core/types.ts';
-import type { ScenarioId } from '../modules/fuerza/types.ts';
-import { defaultControlsFor } from '../modules/fuerza/types.ts';
+import type { ScenarioId, ScenarioControls } from '../modules/fuerza/types.ts';
+import { defaultControlsFor, defaultScenarioControlsFor } from '../modules/fuerza/types.ts';
 
 const DEFAULT_SCENARIO: ScenarioId = 'superficie-horizontal';
 
@@ -26,13 +27,27 @@ export function FuerzaGeneratorPage() {
     defaultControlsFor(DEFAULT_SCENARIO)
   );
 
+  const [scenarioControls, setScenarioControls] = useState<ScenarioControls>(
+    defaultScenarioControlsFor(DEFAULT_SCENARIO)
+  );
+
+  const handleScenarioControlChange = useCallback(
+    (element: keyof ScenarioControls, field: keyof ScenarioControls[keyof ScenarioControls], value: boolean) => {
+      setScenarioControls((prev) => ({
+        ...prev,
+        [element]: { ...prev[element], [field]: value },
+      }));
+    },
+    []
+  );
+
   const [massType, setMassType] = useState<CharacterType>('caja-rectangular');
   const [actorType, setActorType] = useState<CharacterType>('empujando-1');
   const [actorType2, setActorType2] = useState<CharacterType>('tirando-1');
   const [ground, setGround] = useState<GroundType>('grass');
-  const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
+  const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'escenario' | 'apariencia' | null>('datos');
 
-  const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'apariencia') => {
+  const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'escenario' | 'apariencia') => {
     setOpenCard((prev) => (prev === card ? null : card));
   }, []);
 
@@ -40,6 +55,7 @@ export function FuerzaGeneratorPage() {
     (next: ScenarioId) => {
       setScenario(next);
       resetControls(defaultControlsFor(next));
+      setScenarioControls(defaultScenarioControlsFor(next));
     },
     [resetControls]
   );
@@ -53,7 +69,7 @@ export function FuerzaGeneratorPage() {
     handleGChange,
     handleUnitChange,
     clearAll,
-  } = useFuerzaDiagram(controls, scenario, massType, actorType, actorType2, ground);
+  } = useFuerzaDiagram(controls, scenarioControls, scenario, massType, actorType, actorType2, ground);
 
   const physicalZeros = useMemo(() => {
     if (!resolvedValues) return undefined;
@@ -105,6 +121,7 @@ export function FuerzaGeneratorPage() {
     setActorType2('tirando-1');
     setGround('grass');
     resetControls(defaultControlsFor(DEFAULT_SCENARIO));
+    setScenarioControls(defaultScenarioControlsFor(DEFAULT_SCENARIO));
   };
 
   return (
@@ -122,7 +139,16 @@ export function FuerzaGeneratorPage() {
             showTitle={false}
           />
         </CollapsibleCard>
-        <CollapsibleCard title="Elementos del diagrama" open={openCard === 'elementos'} onToggle={() => handleToggleCard('elementos')}>
+        <CollapsibleCard title="Elementos Escenario" open={openCard === 'escenario'} onToggle={() => handleToggleCard('escenario')}>
+          <DiagramControlsCardEscenario
+            controls={scenarioControls}
+            onControlChange={handleScenarioControlChange}
+            scenario={scenario}
+            physicalZeros={physicalZeros}
+            showTitle={false}
+          />
+        </CollapsibleCard>
+        <CollapsibleCard title="Elementos DCL" open={openCard === 'elementos'} onToggle={() => handleToggleCard('elementos')}>
           <DiagramControlsCardFuerza
             controls={controls}
             onControlChange={handleControlChange}
@@ -162,7 +188,7 @@ export function FuerzaGeneratorPage() {
           diagramTabLabel="Diagramas"
           graphsTabLabel="Gráfico"
           exportButtons={[
-            { label: 'Descargar Escena', svg: isPlaceholderScenario ? null : result.sceneSvg, filename: 'diagrama-fuerza.png' },
+            { label: 'Exportar Escenario', svg: isPlaceholderScenario ? null : result.sceneSvg, filename: 'diagrama-fuerza.png' },
             { label: 'Exportar DCL', svg: isPlaceholderScenario ? null : result.dclSvg, filename: 'dcl-fuerza.png' },
           ]}
         />
