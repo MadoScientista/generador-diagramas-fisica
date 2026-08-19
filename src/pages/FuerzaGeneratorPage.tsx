@@ -7,7 +7,7 @@ import { DiagramAppearanceCardFuerza } from '../ui/components/form/DiagramAppear
 import { CollapsibleCard } from '../ui/components/shared/CollapsibleCard.tsx';
 import { DiagramSection, type ScenarioTab } from '../ui/components/diagram/DiagramSection.tsx';
 import { FrictionVsAppliedForceGraph } from '../ui/components/diagram/graphs/FrictionVsAppliedForceGraph.tsx';
-import type { CharacterType } from '../core/types.ts';
+import type { CharacterType, GroundType } from '../core/types.ts';
 import type { ScenarioId } from '../modules/fuerza/types.ts';
 import { defaultControlsFor } from '../modules/fuerza/types.ts';
 
@@ -28,6 +28,8 @@ export function FuerzaGeneratorPage() {
 
   const [massType, setMassType] = useState<CharacterType>('caja-rectangular');
   const [actorType, setActorType] = useState<CharacterType>('empujando-1');
+  const [actorType2, setActorType2] = useState<CharacterType>('tirando-1');
+  const [ground, setGround] = useState<GroundType>('grass');
   const [openCard, setOpenCard] = useState<'datos' | 'elementos' | 'apariencia' | null>('datos');
 
   const handleToggleCard = useCallback((card: 'datos' | 'elementos' | 'apariencia') => {
@@ -51,14 +53,15 @@ export function FuerzaGeneratorPage() {
     handleGChange,
     handleUnitChange,
     clearAll,
-  } = useFuerzaDiagram(controls, scenario, massType, actorType);
+  } = useFuerzaDiagram(controls, scenario, massType, actorType, actorType2, ground);
 
   const physicalZeros = useMemo(() => {
     if (!resolvedValues) return undefined;
     return {
       P: resolvedValues.P === 0,
       N: resolvedValues.N === 0,
-      F: resolvedValues.F === 0,
+      F: resolvedValues.F1.magnitude === 0,
+      F2: resolvedValues.F2.magnitude === 0,
       fr: resolvedValues.fr === 0,
       T: resolvedValues.T === 0,
       sumF: resolvedValues.sumF === 0,
@@ -74,7 +77,7 @@ export function FuerzaGeneratorPage() {
       N: resolvedValues?.N ?? null,
       muS: resolvedValues?.muS ?? null,
       muK: resolvedValues?.muK ?? null,
-      F: resolvedValues?.F ?? null,
+      FNetX: resolvedValues?.FNetX ?? null,
       fr: resolvedValues?.fr ?? null,
       FUnit: units.FUnit,
     });
@@ -92,13 +95,15 @@ export function FuerzaGeneratorPage() {
     ];
   }, [scenario, frictionGraphSvg]);
 
-  const isPlaceholderScenario = scenario === 'poleas' || scenario === 'plano-inclinado';
+  const isPlaceholderScenario = scenario === 'poleas' || scenario === 'plano-inclinado' || scenario === 'cuerpo-colgado';
 
   const handleClear = () => {
     clearAll();
     setScenario(DEFAULT_SCENARIO);
     setMassType('caja-rectangular');
     setActorType('empujando-1');
+    setActorType2('tirando-1');
+    setGround('grass');
     resetControls(defaultControlsFor(DEFAULT_SCENARIO));
   };
 
@@ -132,6 +137,10 @@ export function FuerzaGeneratorPage() {
             onMassTypeChange={setMassType}
             actorType={actorType}
             onActorTypeChange={setActorType}
+            actorType2={actorType2}
+            onActorType2Change={setActorType2}
+            ground={ground}
+            onGroundChange={setGround}
           />
         </CollapsibleCard>
       </section>

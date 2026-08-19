@@ -1,10 +1,14 @@
-import type { CharacterType } from '../../../core/types.ts';
+import type { CharacterType, GroundType } from '../../../core/types.ts';
 
 interface DiagramAppearanceCardFuerzaProps {
   massType: CharacterType;
   onMassTypeChange: (type: CharacterType) => void;
   actorType: CharacterType;
   onActorTypeChange: (type: CharacterType) => void;
+  actorType2: CharacterType;
+  onActorType2Change: (type: CharacterType) => void;
+  ground: GroundType;
+  onGroundChange: (type: GroundType) => void;
 }
 
 const MASS_OPTIONS: Array<{ value: CharacterType; label: string }> = [
@@ -14,6 +18,13 @@ const MASS_OPTIONS: Array<{ value: CharacterType; label: string }> = [
   { value: 'cama-1', label: 'Cama' },
   { value: 'automovil-frontal-1', label: 'Automóvil frontal' },
   { value: 'camion-lateral-1', label: 'Camión lateral' },
+];
+
+const GROUND_OPTIONS: Array<{ value: GroundType; label: string }> = [
+  { value: 'line', label: 'Línea' },
+  { value: 'grass', label: 'Pasto' },
+  { value: 'street', label: 'Calle' },
+  { value: 'beach', label: 'Playa' },
 ];
 
 const ACTOR_OPTIONS: Array<{ value: CharacterType; label: string }> = [
@@ -33,6 +44,10 @@ export function DiagramAppearanceCardFuerza({
   onMassTypeChange,
   actorType,
   onActorTypeChange,
+  actorType2,
+  onActorType2Change,
+  ground,
+  onGroundChange,
 }: DiagramAppearanceCardFuerzaProps) {
   return (
     <div className="appearance-card">
@@ -49,13 +64,37 @@ export function DiagramAppearanceCardFuerza({
         </select>
       </div>
       <div className="appearance-field">
-        <label htmlFor="actor-select">Actor</label>
+        <label htmlFor="actor-select-1">Actor 1</label>
         <select
-          id="actor-select"
+          id="actor-select-1"
           value={actorType}
           onChange={(e) => onActorTypeChange(e.target.value as CharacterType)}
         >
           {ACTOR_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </div>
+      <div className="appearance-field">
+        <label htmlFor="actor-select-2">Actor 2</label>
+        <select
+          id="actor-select-2"
+          value={actorType2}
+          onChange={(e) => onActorType2Change(e.target.value as CharacterType)}
+        >
+          {ACTOR_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </div>
+      <div className="appearance-field">
+        <label htmlFor="ground-select-fuerza">Suelo</label>
+        <select
+          id="ground-select-fuerza"
+          value={ground}
+          onChange={(e) => onGroundChange(e.target.value as GroundType)}
+        >
+          {GROUND_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
         </select>

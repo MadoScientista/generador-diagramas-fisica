@@ -20,6 +20,14 @@ function hasAngle(scenario: ScenarioId): boolean {
   return scenario === 'plano-inclinado';
 }
 
+function computeAnchor(angleDeg: number): 'top' | 'bottom' | 'left' | 'right' {
+  const norm = ((angleDeg % 360) + 360) % 360;
+  if (norm >= 315 || norm < 45) return 'right';
+  if (norm >= 45 && norm < 135) return 'top';
+  if (norm >= 135 && norm < 225) return 'left';
+  return 'bottom';
+}
+
 export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   const { scenario, controls, theta } = model;
   const FUnit = model.FUnit;
@@ -34,10 +42,31 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
 
   const showFr = model.fr !== 0;
   const showSumF = model.sumF !== 0;
-  const showF = hasAppliedForce && model.F !== 0;
+  const showF1 = hasAppliedForce && model.F1.magnitude !== 0;
+  const showF2 = hasAppliedForce && model.F2.magnitude !== 0;
+  const showActor1 = showF1;
+  const showActor2 = showF2;
 
-  const FPositive = model.F > 0;
-  const frOpposesF = model.F >= 0;
+  const f1Positive = model.F1.angle === 0;
+  const f2Positive = model.F2.angle === 0;
+
+  const isEmpujando1 = model.actorType.startsWith('empujando');
+  const isEmpujando2 = model.actorType2.startsWith('empujando');
+
+  const actor1Orientation = isEmpujando1
+    ? (f1Positive ? 'right' : 'left')
+    : (f1Positive ? 'left' : 'right');
+  const actor1Side = isEmpujando1
+    ? (f1Positive ? 'left' : 'right')
+    : (f1Positive ? 'right' : 'left');
+
+  const actor2Orientation = isEmpujando2
+    ? (f2Positive ? 'right' : 'left')
+    : (f2Positive ? 'left' : 'right');
+  const actor2Side = isEmpujando2
+    ? (f2Positive ? 'left' : 'right')
+    : (f2Positive ? 'right' : 'left');
+
   const sumFPositive = model.sumF >= 0;
 
   const nAngle = theta - 90;
@@ -51,7 +80,16 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
         ? (sumFPositive ? 270 : 90)
         : undefined;
 
+  const frOpposesNet = model.FNetX >= 0;
+
   const children: SceneGraphNode[] = [];
+
+  children.push({
+    id: 'ground',
+    type: 'ground',
+    visible: model.ground !== 'line',
+    groundType: model.ground,
+  });
 
   children.push({
     id: 'surface',
@@ -69,12 +107,21 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   });
 
   children.push({
-    id: 'actor',
+    id: 'actor-1',
     type: 'character',
-    visible: showF,
-    orientation: 'right',
+    visible: showActor1,
+    orientation: actor1Orientation,
     characterType: model.actorType,
-    actorSide: 'left',
+    actorSide: actor1Side,
+  });
+
+  children.push({
+    id: 'actor-2',
+    type: 'character',
+    visible: showActor2,
+    orientation: actor2Orientation,
+    characterType: model.actorType2,
+    actorSide: actor2Side,
   });
 
   children.push({
@@ -98,23 +145,39 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     ...(hasAngle(scenario) ? { angle: nAngle } : {}),
   });
 
-  children.push({
-    id: 'vector-F',
-    type: 'vector',
-    visible: (controls.F.showVector ?? true) && showF,
-    vectorType: 'force',
-    orientation: FPositive ? 'right' : 'left',
-    anchor: FPositive ? 'right' : 'left',
-    magnitude: model.F,
-  });
+  if (showF1) {
+    children.push({
+      id: 'vector-F1',
+      type: 'vector',
+      visible: controls.F.showVector ?? true,
+      vectorType: 'force',
+      orientation: 'right',
+      angle: model.F1.angle,
+      anchor: computeAnchor(model.F1.angle),
+      magnitude: model.F1.magnitude,
+    });
+  }
+
+  if (showF2) {
+    children.push({
+      id: 'vector-F2',
+      type: 'vector',
+      visible: (controls.F2?.showVector ?? false),
+      vectorType: 'force',
+      orientation: 'right',
+      angle: model.F2.angle,
+      anchor: computeAnchor(model.F2.angle),
+      magnitude: model.F2.magnitude,
+    });
+  }
 
   children.push({
     id: 'vector-fr',
     type: 'vector',
     visible: (controls.fr.showVector ?? true) && showFr,
     vectorType: 'force',
-    orientation: frOpposesF ? 'left' : 'right',
-    anchor: frOpposesF ? 'left' : 'right',
+    orientation: frOpposesNet ? 'left' : 'right',
+    anchor: frOpposesNet ? 'left' : 'right',
     magnitude: model.fr,
     ...(hasAngle(scenario) ? { angle: frAngle } : {}),
   });
@@ -166,7 +229,8 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   children.push(
     ...mkLabel('label-P', 'label-P', controls.P.showLabel, model.P, FUnit, controls.P),
     ...mkLabel('label-N', 'label-N', controls.N.showLabel && hasNormal, model.N, FUnit, controls.N),
-    ...mkLabel('label-F', 'label-F', controls.F.showLabel && showF, model.F, FUnit, controls.F),
+    ...mkLabel('label-F1', 'label-F1', controls.F.showLabel && showF1, model.F1.magnitude, FUnit, controls.F),
+    ...mkLabel('label-F2', 'label-F2', (controls.F2?.showLabel ?? false) && showF2, model.F2.magnitude, FUnit, controls.F2 ?? { showValue: true }),
     ...mkLabel('label-fr', 'label-fr', controls.fr.showLabel && showFr, model.fr, FUnit, controls.fr),
     ...mkLabel('label-T', 'label-T', controls.T.showLabel && hasTension, model.T, FUnit, controls.T),
     ...mkLabel('label-Px', 'label-Px', controls.Px.showLabel && hasPx, model.Px, FUnit, controls.Px),

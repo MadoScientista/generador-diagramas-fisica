@@ -4,6 +4,7 @@ import type {
   PipelineError,
   SceneGraph,
   CharacterType,
+  GroundType,
   LayoutScene,
 } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
@@ -30,6 +31,8 @@ interface GenerateOptions {
   controls: FuerzaDiagramControls;
   massType?: CharacterType;
   actorType?: CharacterType;
+  actorType2?: CharacterType;
+  ground?: GroundType;
 }
 
 interface PipelineResultExtended {
@@ -61,13 +64,13 @@ export class PhysicsDiagramEngineFuerza {
   }
 
   generate(opts: GenerateOptions): PipelineResultExtended {
-    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, massType = 'caja-rectangular', actorType = 'empujando-1' } = opts;
+    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, massType = 'caja-rectangular', actorType = 'empujando-1', actorType2 = 'tirando-1', ground = 'line' } = opts;
 
     const requiredFields = FUERZA_SCENARIOS[scenario].requiredFields;
     const filledFields = requiredFields.filter((k) => rawInput[k]?.trim() !== '');
 
     if (filledFields.length < requiredFields.length) {
-      return this.renderBase(massType);
+      return this.renderBase(massType, ground);
     }
 
     const module = this.registry.get(moduleId);
@@ -95,6 +98,9 @@ export class PhysicsDiagramEngineFuerza {
         scenario,
         m: Number(rawInput['m']),
         F: parseOptional('F'),
+        alpha: parseOptional('alpha'),
+        F2: parseOptional('F2'),
+        alpha2: parseOptional('alpha2'),
         muK: parseOptional('muK'),
         muS: parseOptional('muS'),
         theta: parseOptional('theta'),
@@ -116,6 +122,8 @@ export class PhysicsDiagramEngineFuerza {
       controls,
       massType,
       actorType,
+      actorType2,
+      ground,
     };
 
     let diagramModel;
@@ -157,12 +165,18 @@ export class PhysicsDiagramEngineFuerza {
     };
   }
 
-  private renderBase(massType: CharacterType = 'caja-rectangular'): PipelineResultExtended & { type: 'success' } {
+  private renderBase(massType: CharacterType = 'caja-rectangular', ground: GroundType = 'line'): PipelineResultExtended & { type: 'success' } {
     const baseScene: SceneGraph = {
       id: 'scene',
       type: 'scene',
       visible: true,
       children: [
+        {
+          id: 'ground',
+          type: 'ground',
+          visible: ground !== 'line',
+          groundType: ground,
+        },
         {
           id: 'surface',
           type: 'surface',

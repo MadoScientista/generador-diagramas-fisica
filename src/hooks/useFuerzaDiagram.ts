@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { usePhysicsEngineFuerza } from './usePhysicsEngineFuerza.ts';
-import type { PipelineResult, CharacterType } from '../core/types.ts';
+import type { PipelineResult, CharacterType, GroundType } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
 import type { FuerzaDiagramControls, ScenarioId, FuerzaFieldKey, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
@@ -11,12 +11,16 @@ export function useFuerzaDiagram(
   controls: FuerzaDiagramControls,
   scenario: ScenarioId,
   massType: CharacterType = 'caja-rectangular',
-  actorType: CharacterType = 'empujando-1'
+  actorType: CharacterType = 'empujando-1',
+  actorType2: CharacterType = 'tirando-1',
+  ground: GroundType = 'line'
 ) {
   const { engine } = usePhysicsEngineFuerza();
 
   const [m, setM] = useState('1');
   const [F, setF] = useState('1');
+  const [F2, setF2] = useState('0');
+  const [alpha2, setAlpha2] = useState('180');
   const [muK, setMuK] = useState('0.1');
   const [muS, setMuS] = useState('0.15');
   const [theta, setTheta] = useState('');
@@ -39,7 +43,7 @@ export function useFuerzaDiagram(
       ? (result as { detail?: string }).detail
       : null;
 
-  const fieldValues: Record<FuerzaFieldKey, string> = { m, F, muK, muS, theta, a };
+  const fieldValues: Record<FuerzaFieldKey, string> = { m, F, F2, alpha2, muK, muS, theta, a };
 
   const requiredFields = FUERZA_SCENARIOS[scenario].requiredFields;
   const canCalculate = requiredFields.every((k) => fieldValues[k]?.trim() !== '');
@@ -48,6 +52,8 @@ export function useFuerzaDiagram(
   const clearAll = useCallback(() => {
     setM('1');
     setF('1');
+    setF2('0');
+    setAlpha2('180');
     setMuK('0.1');
     setMuS('0.15');
     setTheta('');
@@ -65,6 +71,8 @@ export function useFuerzaDiagram(
     const rawInput: Record<string, string> = {
       m,
       F,
+      F2,
+      alpha2,
       muK,
       muS,
       theta,
@@ -79,7 +87,7 @@ export function useFuerzaDiagram(
     prevUnitsRef.current = { mUnit, FUnit, aUnit };
 
     return rawInput;
-  }, [m, F, muK, muS, theta, a, g, mUnit, FUnit, aUnit]);
+  }, [m, F, F2, alpha2, muK, muS, theta, a, g, mUnit, FUnit, aUnit]);
 
   const runEngine = useCallback(() => {
     if (FUERZA_SCENARIOS[scenario].placeholder) {
@@ -100,6 +108,8 @@ export function useFuerzaDiagram(
       controls,
       massType,
       actorType,
+      actorType2,
+      ground,
     });
 
     if (res.type === 'success' && res.resolvedValues) {
@@ -109,11 +119,13 @@ export function useFuerzaDiagram(
     }
 
     setResult(res as FuerzaEngineResult);
-  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, massType, actorType]);
+  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, massType, actorType, actorType2, ground]);
 
   const handleChange = useCallback((field: FuerzaFieldKey, value: string) => {
     if (field === 'm') setM(value);
     else if (field === 'F') setF(value);
+    else if (field === 'F2') setF2(value);
+    else if (field === 'alpha2') setAlpha2(value);
     else if (field === 'muK') setMuK(value);
     else if (field === 'muS') setMuS(value);
     else if (field === 'theta') setTheta(value);
@@ -137,10 +149,10 @@ export function useFuerzaDiagram(
     const id = setTimeout(() => runEngine(), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, F, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, massType, actorType, scenario]);
+  }, [m, F, F2, alpha2, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, massType, actorType, actorType2, scenario, ground]);
 
   return {
-    values: { m, F, muK, muS, theta, a, g },
+    values: { m, F, F2, alpha2, muK, muS, theta, a, g },
     resolvedValues,
     units: { mUnit, FUnit, aUnit },
     result: { svg, sceneSvg, dclSvg, error, errorDetail },
