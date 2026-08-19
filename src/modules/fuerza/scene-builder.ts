@@ -1,18 +1,32 @@
 import type { SceneGraph, SceneGraphNode, SemanticRole } from '../../core/types.ts';
-import { buildLabelSegments } from '../../core/format.ts';
+import { buildLabelSegments, buildSymbolValueSegments } from '../../core/format.ts';
 import type { FuerzaDiagramModel, ScenarioId } from './types.ts';
 
 function mkLabel(
   id: string,
   semanticRole: SemanticRole,
-  visible: boolean,
+  exists: boolean,
+  showLabel: boolean,
+  showValue: boolean,
   value: number,
   unit: string,
-  control: { showValue: boolean }
 ): SceneGraphNode[] {
-  if (!visible) return [];
+  if (!exists) return [];
   const prefix = id.replace('label-', '');
-  const { segments, text } = buildLabelSegments(prefix, control.showValue, value, unit);
+  const { segments, text } = buildLabelSegments(prefix, showValue, value, unit);
+  return [{ id, type: 'label', visible: showLabel, text, segments, semanticRole }];
+}
+
+function mkCoefficientLabel(
+  id: string,
+  semanticRole: SemanticRole,
+  showLabel: boolean,
+  showValue: boolean,
+  value: number,
+): SceneGraphNode[] {
+  if (!showLabel && !showValue) return [];
+  const prefix = id.replace('label-', '');
+  const { segments, text } = buildSymbolValueSegments(prefix, showLabel, showValue, value, '');
   return [{ id, type: 'label', visible: true, text, segments, semanticRole }];
 }
 
@@ -29,8 +43,9 @@ function computeAnchor(angleDeg: number): 'top' | 'bottom' | 'left' | 'right' {
 }
 
 export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
-  const { scenario, controls, theta } = model;
+  const { scenario, scenarioControls, theta } = model;
   const FUnit = model.FUnit;
+  const sc = scenarioControls;
 
   const hasSurface = scenario !== 'cuerpo-colgado';
   const hasNormal =
@@ -127,20 +142,20 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   children.push({
     id: 'vector-P',
     type: 'vector',
-    visible: controls.P.showVector ?? true,
+    visible: sc.P.showVector ?? true,
     vectorType: 'force',
     orientation: 'down',
-    anchor: 'bottom',
+    anchor: 'center',
     magnitude: model.P,
   });
 
   children.push({
     id: 'vector-N',
     type: 'vector',
-    visible: (controls.N.showVector ?? true) && hasNormal,
+    visible: (sc.N.showVector ?? true) && hasNormal,
     vectorType: 'force',
     orientation: 'up',
-    anchor: 'bottom',
+    anchor: 'center',
     magnitude: model.N,
     ...(hasAngle(scenario) ? { angle: nAngle } : {}),
   });
@@ -149,12 +164,13 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     children.push({
       id: 'vector-F1',
       type: 'vector',
-      visible: controls.F.showVector ?? true,
+      visible: sc.F.showVector ?? true,
       vectorType: 'force',
       orientation: 'right',
       angle: model.F1.angle,
       anchor: computeAnchor(model.F1.angle),
       magnitude: model.F1.magnitude,
+      actorId: 'actor-1',
     });
   }
 
@@ -162,22 +178,23 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
     children.push({
       id: 'vector-F2',
       type: 'vector',
-      visible: (controls.F2?.showVector ?? false),
+      visible: (sc.F2?.showVector ?? false),
       vectorType: 'force',
       orientation: 'right',
       angle: model.F2.angle,
       anchor: computeAnchor(model.F2.angle),
       magnitude: model.F2.magnitude,
+      actorId: 'actor-2',
     });
   }
 
   children.push({
     id: 'vector-fr',
     type: 'vector',
-    visible: (controls.fr.showVector ?? true) && showFr,
+    visible: (sc.fr.showVector ?? true) && showFr,
     vectorType: 'force',
     orientation: frOpposesNet ? 'left' : 'right',
-    anchor: frOpposesNet ? 'left' : 'right',
+    anchor: 'below-surface',
     magnitude: model.fr,
     ...(hasAngle(scenario) ? { angle: frAngle } : {}),
   });
@@ -185,7 +202,7 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   children.push({
     id: 'vector-T',
     type: 'vector',
-    visible: (controls.T.showVector ?? true) && hasTension,
+    visible: (sc.T.showVector ?? true) && hasTension,
     vectorType: 'force',
     orientation: 'up',
     anchor: 'top',
@@ -195,7 +212,7 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   children.push({
     id: 'vector-Px',
     type: 'vector',
-    visible: (controls.Px.showVector ?? true) && hasPx,
+    visible: (sc.Px.showVector ?? true) && hasPx,
     vectorType: 'force',
     orientation: 'right',
     anchor: 'center',
@@ -206,7 +223,7 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   children.push({
     id: 'vector-Py',
     type: 'vector',
-    visible: (controls.Py.showVector ?? true) && hasPy,
+    visible: (sc.Py.showVector ?? true) && hasPy,
     vectorType: 'force',
     orientation: 'down',
     anchor: 'center',
@@ -217,25 +234,27 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   children.push({
     id: 'vector-sumF',
     type: 'vector',
-    visible: (controls.sumF.showVector ?? true) && showSumF,
+    visible: (sc.sumF.showVector ?? true) && showSumF,
     vectorType: 'force',
     orientation: sumFPositive ? 'right' : 'left',
-    free: true,
+    anchor: 'above-mass',
     resultant: true,
     magnitude: model.sumF,
     ...(sumFAngle !== undefined ? { angle: sumFAngle } : {}),
   });
 
   children.push(
-    ...mkLabel('label-P', 'label-P', controls.P.showLabel, model.P, FUnit, controls.P),
-    ...mkLabel('label-N', 'label-N', controls.N.showLabel && hasNormal, model.N, FUnit, controls.N),
-    ...mkLabel('label-F1', 'label-F1', controls.F.showLabel && showF1, model.F1.magnitude, FUnit, controls.F),
-    ...mkLabel('label-F2', 'label-F2', (controls.F2?.showLabel ?? false) && showF2, model.F2.magnitude, FUnit, controls.F2 ?? { showValue: true }),
-    ...mkLabel('label-fr', 'label-fr', controls.fr.showLabel && showFr, model.fr, FUnit, controls.fr),
-    ...mkLabel('label-T', 'label-T', controls.T.showLabel && hasTension, model.T, FUnit, controls.T),
-    ...mkLabel('label-Px', 'label-Px', controls.Px.showLabel && hasPx, model.Px, FUnit, controls.Px),
-    ...mkLabel('label-Py', 'label-Py', controls.Py.showLabel && hasPy, model.Py, FUnit, controls.Py),
-    ...mkLabel('label-sumF', 'label-sumF', controls.sumF.showLabel && showSumF, model.sumF, FUnit, controls.sumF)
+    ...mkLabel('label-P', 'label-P', true, sc.P.showLabel, sc.P.showValue, model.P, FUnit),
+    ...mkLabel('label-N', 'label-N', hasNormal, sc.N.showLabel, sc.N.showValue, model.N, FUnit),
+    ...mkLabel('label-F1', 'label-F1', showF1, sc.F.showLabel, sc.F.showValue, model.F1.magnitude, FUnit),
+    ...mkLabel('label-F2', 'label-F2', showF2, sc.F2?.showLabel ?? false, sc.F2?.showValue ?? true, model.F2.magnitude, FUnit),
+    ...mkLabel('label-fr', 'label-fr', showFr, sc.fr.showLabel, sc.fr.showValue, model.fr, FUnit),
+    ...mkLabel('label-T', 'label-T', hasTension, sc.T.showLabel, sc.T.showValue, model.T, FUnit),
+    ...mkLabel('label-Px', 'label-Px', hasPx, sc.Px.showLabel, sc.Px.showValue, model.Px, FUnit),
+    ...mkLabel('label-Py', 'label-Py', hasPy, sc.Py.showLabel, sc.Py.showValue, model.Py, FUnit),
+    ...mkLabel('label-sumF', 'label-sumF', showSumF, sc.sumF.showLabel, sc.sumF.showValue, model.sumF, FUnit),
+    ...mkCoefficientLabel('label-muK', 'label-muK', sc.muK.showLabel, sc.muK.showValue, model.muK),
+    ...mkCoefficientLabel('label-muS', 'label-muS', sc.muS.showLabel, sc.muS.showValue, model.muS),
   );
 
   return {
