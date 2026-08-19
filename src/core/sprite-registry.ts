@@ -26,6 +26,10 @@ import tirando4Raw from "../assets/sprites/tirando/tirando_4.svg?raw"
 // Pesos
 import cajaRectangularRaw from "../assets/sprites/weights/caja_rectangular.svg?raw"
 import refrigeradorRaw from "../assets/sprites/weights/refrigerador.svg?raw"
+import mueble1Raw from "../assets/sprites/weights/mueble_1.svg?raw"
+import cama1Raw from "../assets/sprites/weights/cama_1.svg?raw"
+import automovilFrontal1Raw from "../assets/sprites/weights/automovil_frontal_1.svg?raw"
+import camionLateral1Raw from "../assets/sprites/weights/camion_lateral_1.svg?raw"
 
 export interface SpriteConfig {
   path: string;
@@ -79,6 +83,10 @@ const tirando4Dims = parseSvgDimensions(tirando4Raw)
 // Pesos
 const cajaRectangularDims = parseSvgDimensions(cajaRectangularRaw)
 const refrigeradorDims = parseSvgDimensions(refrigeradorRaw)
+const mueble1Dims = parseSvgDimensions(mueble1Raw)
+const cama1Dims = parseSvgDimensions(cama1Raw)
+const automovilFrontal1Dims = parseSvgDimensions(automovilFrontal1Raw)
+const camionLateral1Dims = parseSvgDimensions(camionLateral1Raw)
 
 export const SPRITE_REGISTRY: Record<CharacterType, SpriteConfig> = {
   // Móvil
@@ -134,6 +142,26 @@ export const SPRITE_REGISTRY: Record<CharacterType, SpriteConfig> = {
     path: toDataUri(refrigeradorRaw),
     width: refrigeradorDims.width,
     height: refrigeradorDims.height,
+  },
+  'mueble-1': {
+    path: toDataUri(mueble1Raw),
+    width: mueble1Dims.width,
+    height: mueble1Dims.height,
+  },
+  'cama-1': {
+    path: toDataUri(cama1Raw),
+    width: cama1Dims.width,
+    height: cama1Dims.height,
+  },
+  'automovil-frontal-1': {
+    path: toDataUri(automovilFrontal1Raw),
+    width: automovilFrontal1Dims.width,
+    height: automovilFrontal1Dims.height,
+  },
+  'camion-lateral-1': {
+    path: toDataUri(camionLateral1Raw),
+    width: camionLateral1Dims.width,
+    height: camionLateral1Dims.height,
   },
 
   // Actores

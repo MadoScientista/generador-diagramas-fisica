@@ -10,6 +10,10 @@ interface DiagramAppearanceCardFuerzaProps {
 const MASS_OPTIONS: Array<{ value: CharacterType; label: string }> = [
   { value: 'caja-rectangular', label: 'Caja rectangular' },
   { value: 'refrigerador', label: 'Refrigerador' },
+  { value: 'mueble-1', label: 'Mueble' },
+  { value: 'cama-1', label: 'Cama' },
+  { value: 'automovil-frontal-1', label: 'Automóvil frontal' },
+  { value: 'camion-lateral-1', label: 'Camión lateral' },
 ];
 
 const ACTOR_OPTIONS: Array<{ value: CharacterType; label: string }> = [
