@@ -56,6 +56,8 @@ function parseIdentifier(prefix: string): TextSegment[] {
       return [{ text: '\u0394x', dy: 0, fontSize: 14 }];
     case 'sumF':
       return [{ text: '\u03A3F', dy: 0, fontSize: 14 }];
+    case 'fr':
+      return [{ text: 'Fr', dy: 0, fontSize: 14 }];
     case 'Px':
       return [
         { text: 'P', dy: 0, fontSize: 14 },
@@ -88,6 +90,8 @@ export function identToHTML(ident: string): string | null {
       return 'v<sub>f</sub>';
     case 'sumF':
       return '\u03A3F';
+    case 'fr':
+      return 'Fr';
     case 'Px':
       return 'P<sub>\u2225</sub>';
     case 'Py':

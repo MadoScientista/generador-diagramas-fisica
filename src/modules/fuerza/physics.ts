@@ -1,10 +1,43 @@
 import { toSI, fromSI } from '../../core/units.ts';
-import type { FuerzaSolveInput, FuerzaResolvedVars } from './types.ts';
+import type { FuerzaSolveInput, FuerzaResolvedVars, AppliedForce } from './types.ts';
 import { DEFAULT_G } from './types.ts';
 import { NewtonError, NewtonErrorCategory } from './errors.ts';
 
 function toDisplayN(valueN: number, unit: FuerzaSolveInput['FUnit']): number {
   return fromSI(valueN, unit, 'force');
+}
+
+function resolveAppliedForces(
+  input: FuerzaSolveInput
+): { f1: AppliedForce; f2: AppliedForce; netX: number } {
+  const F1raw = input.F ?? 0;
+  const F2raw = input.F2 ?? 0;
+  const F1mag = toSI(F1raw, input.FUnit, 'force');
+  const F2mag = toSI(F2raw, input.FUnit, 'force');
+
+  const isHorizontal = input.scenario === 'superficie-horizontal';
+
+  const F1ang = isHorizontal
+    ? (F1raw >= 0 ? 0 : 180)
+    : (input.alpha ?? 0);
+  const F2ang = isHorizontal
+    ? (F2raw >= 0 ? 0 : 180)
+    : (input.alpha2 ?? 180);
+
+  const f1: AppliedForce = {
+    magnitude: toDisplayN(Math.abs(F1mag), input.FUnit),
+    angle: F1ang,
+  };
+  const f2: AppliedForce = {
+    magnitude: toDisplayN(Math.abs(F2mag), input.FUnit),
+    angle: F2ang,
+  };
+
+  const rad1 = (F1ang * Math.PI) / 180;
+  const rad2 = (F2ang * Math.PI) / 180;
+  const netX = Math.abs(F1mag) * Math.cos(rad1) + Math.abs(F2mag) * Math.cos(rad2);
+
+  return { f1, f2, netX };
 }
 
 export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
@@ -31,23 +64,24 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
   }
 
   const P = mKg * gSI;
+  const NO_FORCE: AppliedForce = { magnitude: 0, angle: 0 };
 
   switch (scenario) {
     case 'superficie-horizontal': {
-      const F = toSI(input.F ?? 0, input.FUnit, 'force');
+      const { f1, f2, netX } = resolveAppliedForces(input);
       const N = P;
       const fsMax = muS * N;
-      const absF = Math.abs(F);
+      const absNetX = Math.abs(netX);
       let fr: number;
       let sumF: number;
       let a: number;
-      if (absF <= fsMax) {
-        fr = absF;
+      if (absNetX <= fsMax) {
+        fr = absNetX;
         sumF = 0;
         a = 0;
       } else {
         fr = muK * N;
-        sumF = F - Math.sign(F) * fr;
+        sumF = netX - Math.sign(netX) * fr;
         a = sumF / mKg;
       }
       return {
@@ -56,7 +90,9 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
         g: input.g ?? DEFAULT_G,
         P: toDisplayN(P, input.FUnit),
         N: toDisplayN(N, input.FUnit),
-        F: toDisplayN(F, input.FUnit),
+        F1: f1,
+        F2: f2,
+        FNetX: toDisplayN(netX, input.FUnit),
         fr: toDisplayN(fr, input.FUnit),
         T: 0,
         Px: 0,
@@ -86,7 +122,9 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
         g: input.g ?? DEFAULT_G,
         P: toDisplayN(P, input.FUnit),
         N: 0,
-        F: 0,
+        F1: NO_FORCE,
+        F2: NO_FORCE,
+        FNetX: 0,
         fr: 0,
         T: toDisplayN(T, input.FUnit),
         Px: 0,
@@ -104,7 +142,7 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
       if (theta <= 0 || theta >= 90) {
         throw new NewtonError(
           NewtonErrorCategory.INVALID_DOMAIN,
-          'El angulo θ debe estar entre 0 y 90 grados (exclusivo).',
+          'El angulo \u03B8 debe estar entre 0 y 90 grados (exclusivo).',
           'theta'
         );
       }
@@ -131,7 +169,9 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
         g: input.g ?? DEFAULT_G,
         P: toDisplayN(P, input.FUnit),
         N: toDisplayN(N, input.FUnit),
-        F: 0,
+        F1: NO_FORCE,
+        F2: NO_FORCE,
+        FNetX: 0,
         fr: toDisplayN(fr, input.FUnit),
         T: 0,
         Px: toDisplayN(Px, input.FUnit),

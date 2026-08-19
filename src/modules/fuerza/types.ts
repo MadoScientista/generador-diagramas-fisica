@@ -1,5 +1,5 @@
 import type { ForceUnit, MassUnit, AccelerationUnit } from '../../core/units.ts';
-import type { CharacterType } from '../../core/types.ts';
+import type { CharacterType, GroundType } from '../../core/types.ts';
 
 export type ScenarioId =
   | 'superficie-horizontal'
@@ -7,9 +7,9 @@ export type ScenarioId =
   | 'plano-inclinado'
   | 'poleas';
 
-export type FuerzaFieldKey = 'm' | 'F' | 'muK' | 'muS' | 'theta' | 'a';
+export type FuerzaFieldKey = 'm' | 'F' | 'F2' | 'alpha2' | 'muK' | 'muS' | 'theta' | 'a';
 
-export type FuerzaElementId = 'P' | 'N' | 'F' | 'fr' | 'T' | 'sumF' | 'a' | 'Px' | 'Py';
+export type FuerzaElementId = 'P' | 'N' | 'F' | 'F2' | 'fr' | 'T' | 'sumF' | 'a' | 'Px' | 'Py';
 
 export interface ElementControls {
   showLabel: boolean;
@@ -18,6 +18,11 @@ export interface ElementControls {
 }
 
 export type FuerzaDiagramControls = Record<FuerzaElementId, ElementControls>;
+
+export interface AppliedForce {
+  magnitude: number;
+  angle: number;
+}
 
 export interface FuerzaScenarioInfo {
   id: ScenarioId;
@@ -41,14 +46,15 @@ export const FUERZA_SCENARIOS: Record<ScenarioId, FuerzaScenarioInfo> = {
     label: 'Suelo',
     description: 'Bloque sobre una superficie horizontal con rozamiento. Si F <= μs·N permanece en reposo (friccion estatica); si F > μs·N desliza con friccion cinetica.',
     requiredFields: ['m', 'F'],
-    rows: ['P', 'N', 'F', 'fr', 'sumF', 'a'],
+    rows: ['P', 'N', 'F', 'F2', 'fr', 'sumF', 'a'],
   },
   'cuerpo-colgado': {
     id: 'cuerpo-colgado',
     label: 'Vertical',
-    description: 'Bloque suspendido de una cuerda vertical, con aceleracion vertical opcional.',
-    requiredFields: ['m'],
-    rows: ['P', 'T', 'sumF', 'a'],
+    description: 'Bloque suspendido de una cuerda vertical, con aceleracion vertical opcional. Proximamente.',
+    requiredFields: [],
+    rows: [],
+    placeholder: true,
   },
   'plano-inclinado': {
     id: 'plano-inclinado',
@@ -75,6 +81,7 @@ export function defaultControlsFor(_scenario: ScenarioId): FuerzaDiagramControls
     P: { showLabel: true, showValue: true, showVector: true },
     N: { showLabel: true, showValue: true, showVector: true },
     F: { showLabel: true, showValue: true, showVector: true },
+    F2: { showLabel: true, showValue: true, showVector: true },
     fr: { showLabel: true, showValue: true, showVector: true },
     T: { showLabel: true, showValue: true, showVector: true },
     sumF: { showLabel: false, showValue: false, showVector: false },
@@ -89,6 +96,9 @@ export interface FuerzaSolveInput {
   m: number;
   g?: number;
   F?: number;
+  alpha?: number;
+  F2?: number;
+  alpha2?: number;
   muK?: number;
   muS?: number;
   theta?: number;
@@ -104,7 +114,9 @@ export interface FuerzaResolvedVars {
   g: number;
   P: number;
   N: number;
-  F: number;
+  F1: AppliedForce;
+  F2: AppliedForce;
+  FNetX: number;
   fr: number;
   T: number;
   Px: number;
@@ -122,7 +134,9 @@ export interface FuerzaResult {
   g: number;
   P: number;
   N: number;
-  F: number;
+  F1: AppliedForce;
+  F2: AppliedForce;
+  FNetX: number;
   fr: number;
   T: number;
   Px: number;
@@ -138,6 +152,8 @@ export interface FuerzaResult {
   controls?: FuerzaDiagramControls;
   massType?: CharacterType;
   actorType?: CharacterType;
+  actorType2?: CharacterType;
+  ground?: GroundType;
 }
 
 export interface FuerzaDiagramModel {
@@ -146,7 +162,9 @@ export interface FuerzaDiagramModel {
   g: number;
   P: number;
   N: number;
-  F: number;
+  F1: AppliedForce;
+  F2: AppliedForce;
+  FNetX: number;
   fr: number;
   T: number;
   Px: number;
@@ -162,4 +180,6 @@ export interface FuerzaDiagramModel {
   controls: FuerzaDiagramControls;
   massType: CharacterType;
   actorType: CharacterType;
+  actorType2: CharacterType;
+  ground: GroundType;
 }

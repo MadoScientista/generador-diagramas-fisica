@@ -45,6 +45,8 @@ export type SemanticRole =
   | 'label-P'
   | 'label-N'
   | 'label-F'
+  | 'label-F1'
+  | 'label-F2'
   | 'label-fr'
   | 'label-T'
   | 'label-sumF'
