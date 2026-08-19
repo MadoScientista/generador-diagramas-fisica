@@ -68,6 +68,16 @@ function parseIdentifier(prefix: string): TextSegment[] {
         { text: 'P', dy: 0, fontSize: 14 },
         { text: '\u22A5', dy: 4, fontSize: 10 },
       ];
+    case 'muK':
+      return [
+        { text: '\u03BC', dy: 0, fontSize: 14 },
+        { text: 'K', dy: 4, fontSize: 10 },
+      ];
+    case 'muS':
+      return [
+        { text: '\u03BC', dy: 0, fontSize: 14 },
+        { text: 'S', dy: 4, fontSize: 10 },
+      ];
     default:
       return [{ text: prefix, dy: 0, fontSize: 14 }];
   }
@@ -96,6 +106,10 @@ export function identToHTML(ident: string): string | null {
       return 'P<sub>\u2225</sub>';
     case 'Py':
       return 'P<sub>\u22A5</sub>';
+    case 'muK':
+      return '\u03BC<sub>K</sub>';
+    case 'muS':
+      return '\u03BC<sub>S</sub>';
     default:
       return null;
   }

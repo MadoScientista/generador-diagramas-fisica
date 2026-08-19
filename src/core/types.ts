@@ -52,6 +52,8 @@ export type SemanticRole =
   | 'label-sumF'
   | 'label-Px'
   | 'label-Py'
+  | 'label-muK'
+  | 'label-muS'
   | 'custom';
 export type VectorType = 'velocity' | 'acceleration' | 'force' | 'electric-field';
 export type Layer = 'ground' | 'background' | 'axis' | 'positions' | 'character' | 'vectors' | 'displacement' | 'labels';
@@ -102,9 +104,10 @@ export interface VectorNode extends NodeBase {
   magnitude: number;
   position?: 'initial' | 'final' | 'center';
   angle?: number;
-  anchor?: 'top' | 'bottom' | 'left' | 'right' | 'center';
+  anchor?: 'top' | 'bottom' | 'left' | 'right' | 'center' | 'below-surface' | 'above-mass';
   free?: boolean;
   resultant?: boolean;
+  actorId?: string;
 }
 
 export interface TextSegment {

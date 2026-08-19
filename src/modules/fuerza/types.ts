@@ -19,6 +19,10 @@ export interface ElementControls {
 
 export type FuerzaDiagramControls = Record<FuerzaElementId, ElementControls>;
 
+export type CoefficientElementId = 'muK' | 'muS';
+
+export type ScenarioControls = Record<FuerzaElementId, ElementControls> & Record<CoefficientElementId, ElementControls>;
+
 export interface AppliedForce {
   magnitude: number;
   angle: number;
@@ -91,6 +95,15 @@ export function defaultControlsFor(_scenario: ScenarioId): FuerzaDiagramControls
   };
 }
 
+export function defaultScenarioControlsFor(_scenario: ScenarioId): ScenarioControls {
+  void _scenario;
+  return {
+    ...defaultControlsFor(_scenario),
+    muK: { showLabel: true, showValue: true },
+    muS: { showLabel: true, showValue: true },
+  };
+}
+
 export interface FuerzaSolveInput {
   scenario: ScenarioId;
   m: number;
@@ -150,6 +163,7 @@ export interface FuerzaResult {
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
   controls?: FuerzaDiagramControls;
+  scenarioControls?: ScenarioControls;
   massType?: CharacterType;
   actorType?: CharacterType;
   actorType2?: CharacterType;
@@ -178,6 +192,7 @@ export interface FuerzaDiagramModel {
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
   controls: FuerzaDiagramControls;
+  scenarioControls: ScenarioControls;
   massType: CharacterType;
   actorType: CharacterType;
   actorType2: CharacterType;

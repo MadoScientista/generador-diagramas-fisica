@@ -4,8 +4,8 @@ const FIELDS = ['m', 'F', 'F2', 'alpha2', 'muK', 'muS', 'theta', 'a'];
 
 const LABELS: Record<string, string> = {
   m: 'm',
-  F: 'F',
-  F2: 'F\u2082',
+  F: 'F1',
+  F2: 'F2',
   alpha2: '\u03B1\u2082',
   muK: '\u03BCk',
   muS: '\u03BCs',

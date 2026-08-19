@@ -1,11 +1,12 @@
-import type { FuerzaResult, FuerzaDiagramModel, FuerzaDiagramControls } from './types.ts';
+import type { FuerzaResult, FuerzaDiagramModel, FuerzaDiagramControls, ScenarioControls } from './types.ts';
 import type { CharacterType, GroundType } from '../../core/types.ts';
-import { defaultControlsFor } from './types.ts';
+import { defaultControlsFor, defaultScenarioControlsFor } from './types.ts';
 
 export function inferFuerza(
-  result: FuerzaResult & { controls?: FuerzaDiagramControls; massType?: CharacterType; actorType?: CharacterType; actorType2?: CharacterType; ground?: GroundType }
+  result: FuerzaResult & { controls?: FuerzaDiagramControls; scenarioControls?: ScenarioControls; massType?: CharacterType; actorType?: CharacterType; actorType2?: CharacterType; ground?: GroundType }
 ): FuerzaDiagramModel {
   const controls = result.controls ?? defaultControlsFor(result.scenario);
+  const scenarioControls = result.scenarioControls ?? defaultScenarioControlsFor(result.scenario);
 
   return {
     scenario: result.scenario,
@@ -29,6 +30,7 @@ export function inferFuerza(
     FUnit: result.FUnit,
     aUnit: result.aUnit,
     controls,
+    scenarioControls,
     massType: result.massType ?? 'caja-rectangular',
     actorType: result.actorType ?? 'empujando-1',
     actorType2: result.actorType2 ?? 'tirando-1',
