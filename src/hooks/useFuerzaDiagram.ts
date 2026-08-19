@@ -2,13 +2,14 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { usePhysicsEngineFuerza } from './usePhysicsEngineFuerza.ts';
 import type { PipelineResult, CharacterType, GroundType } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
-import type { FuerzaDiagramControls, ScenarioId, FuerzaFieldKey, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
+import type { FuerzaDiagramControls, ScenarioControls, ScenarioId, FuerzaFieldKey, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
 
 type FuerzaEngineResult = PipelineResult & { sceneSvg?: string; dclSvg?: string };
 
 export function useFuerzaDiagram(
   controls: FuerzaDiagramControls,
+  scenarioControls: ScenarioControls,
   scenario: ScenarioId,
   massType: CharacterType = 'caja-rectangular',
   actorType: CharacterType = 'empujando-1',
@@ -106,6 +107,7 @@ export function useFuerzaDiagram(
       FUnit,
       aUnit,
       controls,
+      scenarioControls,
       massType,
       actorType,
       actorType2,
@@ -119,7 +121,7 @@ export function useFuerzaDiagram(
     }
 
     setResult(res as FuerzaEngineResult);
-  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, massType, actorType, actorType2, ground]);
+  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, scenarioControls, massType, actorType, actorType2, ground]);
 
   const handleChange = useCallback((field: FuerzaFieldKey, value: string) => {
     if (field === 'm') setM(value);
@@ -149,7 +151,7 @@ export function useFuerzaDiagram(
     const id = setTimeout(() => runEngine(), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, F, F2, alpha2, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, massType, actorType, actorType2, scenario, ground]);
+  }, [m, F, F2, alpha2, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, scenarioControls, massType, actorType, actorType2, scenario, ground]);
 
   return {
     values: { m, F, F2, alpha2, muK, muS, theta, a, g },

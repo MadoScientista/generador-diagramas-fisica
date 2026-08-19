@@ -8,10 +8,11 @@ import type {
   LayoutScene,
 } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
-import type { FuerzaDiagramControls, ScenarioId, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
+import type { FuerzaDiagramControls, ScenarioControls, ScenarioId, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
 import { resolveFuerza } from '../modules/fuerza/physics.ts';
 import { renderFuerzaDCL } from '../modules/fuerza/dcl-renderer.ts';
+import type { SceneGraphNode } from '../core/types.ts';
 
 const FUERZA_VIEWPORT_WIDTH = 476;
 const FUERZA_SURFACE_WIDTH = 450;
@@ -29,6 +30,7 @@ interface GenerateOptions {
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
   controls: FuerzaDiagramControls;
+  scenarioControls: ScenarioControls;
   massType?: CharacterType;
   actorType?: CharacterType;
   actorType2?: CharacterType;
@@ -56,6 +58,65 @@ function renderSceneOnly(layoutScene: LayoutScene): string {
   });
 }
 
+function filterSceneForDCL(scene: SceneGraph, controls: FuerzaDiagramControls): SceneGraph {
+  const VECTOR_IDS: Array<[string, keyof FuerzaDiagramControls]> = [
+    ['vector-P', 'P'],
+    ['vector-N', 'N'],
+    ['vector-F1', 'F'],
+    ['vector-F2', 'F2'],
+    ['vector-fr', 'fr'],
+    ['vector-T', 'T'],
+    ['vector-sumF', 'sumF'],
+    ['vector-Px', 'Px'],
+    ['vector-Py', 'Py'],
+  ];
+
+  const LABEL_IDS: Array<[string, keyof FuerzaDiagramControls]> = [
+    ['label-P', 'P'],
+    ['label-N', 'N'],
+    ['label-F1', 'F'],
+    ['label-F2', 'F2'],
+    ['label-fr', 'fr'],
+    ['label-T', 'T'],
+    ['label-sumF', 'sumF'],
+    ['label-Px', 'Px'],
+    ['label-Py', 'Py'],
+  ];
+
+  function filterNode(node: SceneGraphNode): SceneGraphNode {
+    if (node.type === 'scene' || node.type === 'group') {
+      return {
+        ...node,
+        children: (node as { children: SceneGraphNode[] }).children.map(filterNode),
+      };
+    }
+
+    if (node.type === 'vector') {
+      const entry = VECTOR_IDS.find(([id]) => id === node.id);
+      if (entry) {
+        const [, key] = entry;
+        const showVector = controls[key].showVector ?? false;
+        const hasValue = (node.magnitude ?? 0) !== 0;
+        return { ...node, visible: showVector && hasValue };
+      }
+      return { ...node, visible: false };
+    }
+
+    if (node.type === 'label') {
+      const entry = LABEL_IDS.find(([id]) => id === node.id);
+      if (entry) {
+        const [, key] = entry;
+        return { ...node, visible: controls[key].showLabel };
+      }
+      return { ...node, visible: false };
+    }
+
+    return node;
+  }
+
+  return filterNode(scene) as SceneGraph;
+}
+
 export class PhysicsDiagramEngineFuerza {
   private registry: ModuleRegistry;
 
@@ -64,7 +125,7 @@ export class PhysicsDiagramEngineFuerza {
   }
 
   generate(opts: GenerateOptions): PipelineResultExtended {
-    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, massType = 'caja-rectangular', actorType = 'empujando-1', actorType2 = 'tirando-1', ground = 'line' } = opts;
+    const { moduleId, rawInput, scenario, mUnit, FUnit, aUnit, controls, scenarioControls, massType = 'caja-rectangular', actorType = 'empujando-1', actorType2 = 'tirando-1', ground = 'line' } = opts;
 
     const requiredFields = FUERZA_SCENARIOS[scenario].requiredFields;
     const filledFields = requiredFields.filter((k) => rawInput[k]?.trim() !== '');
@@ -120,6 +181,7 @@ export class PhysicsDiagramEngineFuerza {
       FUnit,
       aUnit,
       controls,
+      scenarioControls,
       massType,
       actorType,
       actorType2,
@@ -158,7 +220,7 @@ export class PhysicsDiagramEngineFuerza {
       type: 'success',
       svg,
       sceneSvg: renderSceneOnly(layoutScene),
-      dclSvg: renderFuerzaDCL(sceneGraph),
+      dclSvg: renderFuerzaDCL(filterSceneForDCL(sceneGraph, controls)),
       layoutScene,
       computedField: null,
       resolvedValues: resolved,
