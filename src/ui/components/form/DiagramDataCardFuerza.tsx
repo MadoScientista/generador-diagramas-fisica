@@ -1,4 +1,4 @@
-import { MASS_UNITS, FORCE_UNITS, ANGLE_UNITS, ACCELERATION_UNITS } from '../../../core/units.ts';
+import { ANGLE_UNITS } from '../../../core/units.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../../../core/units.ts';
 import type { ScenarioId, FuerzaFieldKey } from '../../../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../../../modules/fuerza/types.ts';
@@ -86,7 +86,7 @@ export function DiagramDataCardFuerza({
           value={values.m}
           placeholder="m"
           unit={units.mUnit}
-          units={MASS_UNITS}
+          units={['kg']}
           onChange={(val) => onValueChange('m', val)}
           onUnitChange={(unit) => onUnitChange('mUnit', unit)}
         />
@@ -100,7 +100,7 @@ export function DiagramDataCardFuerza({
             value={values.F}
             placeholder="F1"
             unit={units.FUnit}
-            units={FORCE_UNITS}
+            units={['N']}
             onChange={(val) => onValueChange('F', val)}
             onUnitChange={(unit) => onUnitChange('FUnit', unit)}
           />
@@ -110,7 +110,7 @@ export function DiagramDataCardFuerza({
             value={values.F2}
             placeholder="F2"
             unit={units.FUnit}
-            units={FORCE_UNITS}
+            units={['N']}
             onChange={(val) => onValueChange('F2', val)}
             onUnitChange={(unit) => onUnitChange('FUnit', unit)}
           />
@@ -119,7 +119,7 @@ export function DiagramDataCardFuerza({
 
       <PlainInput
         id="fuerza-muS"
-        label="Coeficiente de rozamiento estatico"
+        label="Roce estatico"
         value={values.muS}
         placeholder="muS"
         onChange={(val) => onValueChange('muS', val)}
@@ -127,7 +127,7 @@ export function DiagramDataCardFuerza({
 
       <PlainInput
         id="fuerza-muK"
-        label="Coeficiente de rozamiento cinetico"
+        label="Roce cinetico"
         value={values.muK}
         placeholder="muK"
         onChange={(val) => onValueChange('muK', val)}
@@ -153,7 +153,7 @@ export function DiagramDataCardFuerza({
           value={values.a}
           placeholder="a"
           unit={units.aUnit}
-          units={ACCELERATION_UNITS}
+          units={['m/s^2']}
           onChange={(val) => onValueChange('a', val)}
           onUnitChange={(unit) => onUnitChange('aUnit', unit)}
         />

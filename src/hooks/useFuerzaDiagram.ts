@@ -20,7 +20,7 @@ export function useFuerzaDiagram(
 
   const [m, setM] = useState('1');
   const [F, setF] = useState('1');
-  const [F2, setF2] = useState('0');
+  const [F2, setF2] = useState('1');
   const [alpha2, setAlpha2] = useState('180');
   const [muK, setMuK] = useState('0.1');
   const [muS, setMuS] = useState('0.15');
@@ -53,7 +53,7 @@ export function useFuerzaDiagram(
   const clearAll = useCallback(() => {
     setM('1');
     setF('1');
-    setF2('0');
+    setF2('1');
     setAlpha2('180');
     setMuK('0.1');
     setMuS('0.15');

@@ -25,6 +25,16 @@ export function UnitSelect({ value, units, onChange, disabled }: UnitSelectProps
     }
   }, [open, handleClickOutside]);
 
+  if (units.length <= 1) {
+    return (
+      <div className="unit-select">
+        <button className="unit-select-trigger unit-select-trigger--static" disabled type="button">
+          <span dangerouslySetInnerHTML={{ __html: displayUnitHTML(value) }} />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="unit-select" ref={ref}>
       <button
