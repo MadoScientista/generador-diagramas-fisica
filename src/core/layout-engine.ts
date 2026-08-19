@@ -31,6 +31,8 @@ const FREE_ACCEL_Y_OFFSET = 45;
 const FREE_FORCE_PERP_OFFSET = 50;
 const FREE_ACCEL_PERP_OFFSET = 90;
 const ACTOR_GAP = 0;
+const BELOW_SURFACE_OFFSET = 20;
+const ABOVE_MASS_OFFSET = 15;
 
 export interface LayoutOptions {
   viewportWidth?: number;
@@ -168,9 +170,10 @@ interface FuerzaVectorGeometry {
   length: number;
 }
 
-function resolveFuerzaAnchor(anchor: string, charW: number, charH: number, viewportWidth: number): { x: number; y: number } {
+function resolveFuerzaAnchor(anchor: string, charW: number, charH: number, viewportWidth: number, groundOffset: number): { x: number; y: number } {
   const blockX = (viewportWidth - charW) / 2;
   const centerX = viewportWidth / 2;
+  const axisY = AXIS_Y + groundOffset;
   switch (anchor) {
     case 'top':
       return { x: centerX, y: AXIS_Y - charH };
@@ -180,6 +183,10 @@ function resolveFuerzaAnchor(anchor: string, charW: number, charH: number, viewp
       return { x: blockX, y: AXIS_Y - charH / 2 };
     case 'right':
       return { x: blockX + charW, y: AXIS_Y - charH / 2 };
+    case 'below-surface':
+      return { x: centerX, y: axisY + BELOW_SURFACE_OFFSET };
+    case 'above-mass':
+      return { x: centerX, y: AXIS_Y - charH - ABOVE_MASS_OFFSET };
     default:
       return { x: centerX, y: AXIS_Y - charH / 2 };
   }
@@ -191,13 +198,56 @@ function isFuerzaVector(node: SceneGraphNode): boolean {
     node.orientation === 'up' || node.orientation === 'down';
 }
 
-function computeFuerzaVectorGeometry(node: VectorNode, charW: number, charH: number, viewportWidth: number): FuerzaVectorGeometry {
+function computeFuerzaVectorGeometry(
+  node: VectorNode,
+  charW: number,
+  charH: number,
+  viewportWidth: number,
+  groundOffset: number,
+  actorPositions: Map<string, { cx: number; cy: number; w: number; h: number }>,
+): FuerzaVectorGeometry {
   const centerX = viewportWidth / 2;
   const blockX = (viewportWidth - charW) / 2;
   const blockCenterY = AXIS_Y - charH / 2;
   const blockLeft = blockX;
   const blockRight = blockX + charW;
   const length = VECTOR_LENGTH;
+
+  if (node.actorId) {
+    const actor = actorPositions.get(node.actorId);
+    if (actor) {
+      const massEdgeX = actor.cx < centerX ? blockLeft : blockRight;
+      let vectorY = AXIS_Y - actor.h - 5;
+
+      if (node.id === 'vector-F2') {
+        const otherActor = actorPositions.get('actor-1');
+        if (otherActor && (otherActor.cx < centerX) === (actor.cx < centerX)) {
+          vectorY -= 40;
+        }
+      }
+
+      if (node.angle !== undefined) {
+        const rad = (node.angle * Math.PI) / 180;
+        const cosA = Math.cos(rad);
+        const isPushing = (cosA > 0 && actor.cx < centerX) ||
+                          (cosA < 0 && actor.cx > centerX);
+        const startX = isPushing ? massEdgeX - length * cosA : massEdgeX;
+        return { startX, startY: vectorY, rotation: node.angle, length };
+      }
+      const rotation = node.orientation === 'down' ? 90
+        : node.orientation === 'up' ? 270
+        : node.orientation === 'left' ? 180
+        : 0;
+      return { startX: massEdgeX, startY: vectorY, rotation, length };
+    }
+  }
+
+  if (node.id === 'vector-fr') {
+    const frStartX = node.orientation === 'left' ? blockLeft : blockRight;
+    const frStartY = AXIS_Y + groundOffset + BELOW_SURFACE_OFFSET;
+    const rotation = node.angle !== undefined ? node.angle : (node.orientation === 'left' ? 180 : 0);
+    return { startX: frStartX, startY: frStartY, rotation, length };
+  }
 
   if (node.angle !== undefined) {
     const rad = (node.angle * Math.PI) / 180;
@@ -214,12 +264,12 @@ function computeFuerzaVectorGeometry(node: VectorNode, charW: number, charH: num
         length,
       };
     }
-    const anchor = resolveFuerzaAnchor(node.anchor ?? 'center', charW, charH, viewportWidth);
+    const anchor = resolveFuerzaAnchor(node.anchor ?? 'center', charW, charH, viewportWidth, groundOffset);
     return { startX: anchor.x, startY: anchor.y, rotation: node.angle, length };
   }
 
   if (node.orientation === 'up' || node.orientation === 'down') {
-    const anchor = resolveFuerzaAnchor(node.anchor ?? 'center', charW, charH, viewportWidth);
+    const anchor = resolveFuerzaAnchor(node.anchor ?? 'center', charW, charH, viewportWidth, groundOffset);
     const rotation = node.orientation === 'down' ? 90 : 270;
     return { startX: anchor.x, startY: anchor.y, rotation, length };
   }
@@ -233,7 +283,7 @@ function computeFuerzaVectorGeometry(node: VectorNode, charW: number, charH: num
     return { startX, startY, rotation, length };
   }
 
-  const anchor = resolveFuerzaAnchor(node.orientation === 'right' ? 'right' : 'left', charW, charH, viewportWidth);
+  const anchor = resolveFuerzaAnchor(node.anchor ?? (node.orientation === 'right' ? 'right' : 'left'), charW, charH, viewportWidth, groundOffset);
   const rotation = node.orientation === 'right' ? 0 : 180;
   return { startX: anchor.x, startY: anchor.y, rotation, length };
 }
@@ -249,6 +299,7 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
   const posMap = buildPhysScreenMap(nodes, MARGIN, usableWidth, minGap);
   const positioned: PositionedNode[] = [];
   const { w: charW, h: charH } = getCharDimensions(nodes);
+  const actorPositions = new Map<string, { cx: number; cy: number; w: number; h: number }>();
 
   const hasGround = nodes.some(
     (n): n is GroundNode => n.type === 'ground' && n.visible && n.groundType !== 'line'
@@ -324,6 +375,12 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
           pos = { x: actorCx - actorW / 2, y: AXIS_Y - actorH };
           w = actorW;
           h = actorH;
+          actorPositions.set(charNode.id, {
+            cx: actorCx,
+            cy: AXIS_Y - actorH / 2,
+            w: actorW,
+            h: actorH,
+          });
           break;
         }
         const charPosition = charNode.position;
@@ -338,7 +395,7 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
 
       case 'vector': {
         if (isFuerzaVector(node)) {
-          const g = computeFuerzaVectorGeometry(node as VectorNode, charW, charH, viewportWidth);
+          const g = computeFuerzaVectorGeometry(node as VectorNode, charW, charH, viewportWidth, groundOffset, actorPositions);
           pos = { x: g.startX, y: g.startY };
           w = g.length;
           rotation = g.rotation;
@@ -389,16 +446,37 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
           (n) => n.type === 'surface' || (n.type === 'vector' && n.anchor !== undefined)
         );
 
-        if (isFuerzaScene) {
+        if (isFuerzaScene && (node.semanticRole === 'label-muK' || node.semanticRole === 'label-muS')) {
+          const frVec = nodes.find((n): n is VectorNode => n.type === 'vector' && n.id === 'vector-fr');
+          const frPointsLeft = frVec?.orientation === 'left' ||
+            (frVec?.angle !== undefined && ((frVec.angle % 360) + 360) % 360 === 180);
+          labelX = frPointsLeft ? viewportWidth - MARGIN / 2 : MARGIN / 2;
+          labelY = axisY + GROUND_OFFSET + (node.semanticRole === 'label-muK' ? 20 : 40);
+        } else         if (isFuerzaScene) {
           const vec = nodes.find(
             (n): n is VectorNode => n.type === 'vector' && n.id === `vector-${node.id.replace('label-', '')}`
           );
           if (vec) {
-            const g = computeFuerzaVectorGeometry(vec, charW, charH, viewportWidth);
-            if (g.rotation === 0 || g.rotation === 180) {
+            const g = computeFuerzaVectorGeometry(vec, charW, charH, viewportWidth, groundOffset, actorPositions);
+            if (vec.actorId) {
+              const actor = actorPositions.get(vec.actorId);
+              if (actor) {
+                labelX = actor.cx;
+                labelY = g.startY - 14;
+              }
+            } else if (node.semanticRole === 'label-fr') {
+              const dir = g.rotation === 0 ? 1 : -1;
+              labelX = g.startX + (dir * g.length) / 2;
+              labelY = g.startY + 20;
+            } else if (g.rotation === 0 || g.rotation === 180) {
               const dir = g.rotation === 0 ? 1 : -1;
               labelX = g.startX + (dir * g.length) / 2;
               labelY = g.startY - 14;
+            } else if (g.rotation === 90 || g.rotation === 270) {
+              const rad = (g.rotation * Math.PI) / 180;
+              const tipY = g.startY + g.length * Math.sin(rad);
+              labelX = g.startX;
+              labelY = g.rotation === 270 ? tipY - 14 : tipY + 20;
             } else {
               const rad = (g.rotation * Math.PI) / 180;
               const tipX = g.startX + g.length * Math.cos(rad);
