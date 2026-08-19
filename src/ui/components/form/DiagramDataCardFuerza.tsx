@@ -7,7 +7,7 @@ import { InputWithUnit } from '../form/InputWithUnit.tsx';
 
 interface DiagramDataCardFuerzaProps {
   scenario: ScenarioId;
-  values: { m: string; F: string; muK: string; muS: string; theta: string; a: string; g: string };
+  values: { m: string; F: string; F2: string; alpha2: string; muK: string; muS: string; theta: string; a: string; g: string };
   units: { mUnit: MassUnit; FUnit: ForceUnit; aUnit: AccelerationUnit };
   onValueChange: (field: FuerzaFieldKey, value: string) => void;
   onGChange: (value: string) => void;
@@ -93,16 +93,28 @@ export function DiagramDataCardFuerza({
       )}
 
       {requiredFields.includes('F') && (
-        <InputWithUnit
-          id="fuerza-F"
-          label="Fuerza aplicada"
-          value={values.F}
-          placeholder="F"
-          unit={units.FUnit}
-          units={FORCE_UNITS}
-          onChange={(val) => onValueChange('F', val)}
-          onUnitChange={(unit) => onUnitChange('FUnit', unit)}
-        />
+        <>
+          <InputWithUnit
+            id="fuerza-F"
+            label="Fuerza 1"
+            value={values.F}
+            placeholder="F\u2081"
+            unit={units.FUnit}
+            units={FORCE_UNITS}
+            onChange={(val) => onValueChange('F', val)}
+            onUnitChange={(unit) => onUnitChange('FUnit', unit)}
+          />
+          <InputWithUnit
+            id="fuerza-F2"
+            label="Fuerza 2"
+            value={values.F2}
+            placeholder="F\u2082"
+            unit={units.FUnit}
+            units={FORCE_UNITS}
+            onChange={(val) => onValueChange('F2', val)}
+            onUnitChange={(unit) => onUnitChange('FUnit', unit)}
+          />
+        </>
       )}
 
       <PlainInput

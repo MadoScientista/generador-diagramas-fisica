@@ -21,7 +21,7 @@ interface FrictionGraphData {
   N: number | null;
   muS: number | null;
   muK: number | null;
-  F: number | null;
+  FNetX: number | null;
   fr: number | null;
   FUnit: string;
 }
@@ -55,7 +55,7 @@ function axisAndTicks(
 }
 
 export function FrictionVsAppliedForceGraph(data: FrictionGraphData): string {
-  const { N, muS, muK, F, fr, FUnit } = data;
+  const { N, muS, muK, FNetX, fr, FUnit } = data;
 
   if (N === null || muS === null || muK === null) {
     return renderEmptyFrictionGraph(FUnit);
@@ -64,7 +64,7 @@ export function FrictionVsAppliedForceGraph(data: FrictionGraphData): string {
   const fsMax = muS * N;
   const fk = muK * N;
   const yMax = Math.max(fsMax, fk, fr ?? 0, 1) * 1.25;
-  const xMax = Math.max(F ?? 0, fsMax, fk, 1) * 1.25;
+  const xMax = Math.max(Math.abs(FNetX ?? 0), fsMax, fk, 1) * 1.25;
 
   const xTicks = computeNiceTicks(0, xMax, X_TICKS + 1);
   const yTicks = computeNiceTicks(0, yMax, Y_TICKS + 1);
@@ -86,11 +86,11 @@ export function FrictionVsAppliedForceGraph(data: FrictionGraphData): string {
   }
   curve.push(`${toX(xEnd)},${toY(fk)}`);
 
-  const hasPoint = F !== null && fr !== null;
+  const hasPoint = FNetX !== null && fr !== null;
   const pointMarker = hasPoint
-    ? `<line x1="${toX(F!)}" y1="${toY(0)}" x2="${toX(F!)}" y2="${toY(fr!)}" stroke="${POINT_COLOR}" stroke-width="1" stroke-dasharray="4 3"/>
-  <line x1="${toX(0)}" y1="${toY(fr!)}" x2="${toX(F!)}" y2="${toY(fr!)}" stroke="${POINT_COLOR}" stroke-width="1" stroke-dasharray="4 3"/>
-  <circle cx="${toX(F!)}" cy="${toY(fr!)}" r="4" fill="${POINT_COLOR}"/>`
+    ? `<line x1="${toX(FNetX!)}" y1="${toY(0)}" x2="${toX(FNetX!)}" y2="${toY(fr!)}" stroke="${POINT_COLOR}" stroke-width="1" stroke-dasharray="4 3"/>
+  <line x1="${toX(0)}" y1="${toY(fr!)}" x2="${toX(FNetX!)}" y2="${toY(fr!)}" stroke="${POINT_COLOR}" stroke-width="1" stroke-dasharray="4 3"/>
+  <circle cx="${toX(FNetX!)}" cy="${toY(fr!)}" r="4" fill="${POINT_COLOR}"/>`
     : '';
 
   const yLabel = renderSegments(forceLabelSegments('fr', FUnit));

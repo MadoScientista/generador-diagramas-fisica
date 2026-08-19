@@ -9,6 +9,7 @@ interface PhysicalZeros {
   P: boolean;
   N: boolean;
   F: boolean;
+  F2: boolean;
   fr: boolean;
   T: boolean;
   sumF: boolean;
@@ -27,17 +28,18 @@ interface ControlRowDef {
 const ROW: Record<FuerzaElementId, ControlRowDef> = {
   P: { id: 'P', label: 'P', hasVector: true },
   N: { id: 'N', label: 'N', hasVector: true },
-  F: { id: 'F', label: 'F', hasVector: true, zeroKey: 'F' },
-  fr: { id: 'fr', label: 'fr', hasVector: true, zeroKey: 'fr' },
+  F: { id: 'F', label: 'F\u2081', hasVector: true, zeroKey: 'F' },
+  F2: { id: 'F2', label: 'F\u2082', hasVector: true, zeroKey: 'F2' },
+  fr: { id: 'fr', label: 'Fr', hasVector: true, zeroKey: 'fr' },
   T: { id: 'T', label: 'T', hasVector: true },
-  sumF: { id: 'sumF', label: 'sumF', hasVector: true, zeroKey: 'sumF' },
+  sumF: { id: 'sumF', label: '\u03A3F', hasVector: true, zeroKey: 'sumF' },
   a: { id: 'a', label: 'a', hasVector: true, zeroKey: 'a' },
-  Px: { id: 'Px', label: 'Px', hasVector: true },
-  Py: { id: 'Py', label: 'Py', hasVector: true },
+  Px: { id: 'Px', label: 'P\u2225', hasVector: true },
+  Py: { id: 'Py', label: 'P\u22A5', hasVector: true },
 };
 
 const ROWS_BY_SCENARIO: Record<ScenarioId, ControlRowDef[]> = {
-  'superficie-horizontal': [ROW.P, ROW.N, ROW.F, ROW.fr, ROW.sumF],
+  'superficie-horizontal': [ROW.P, ROW.N, ROW.F, ROW.F2, ROW.fr, ROW.sumF],
   'cuerpo-colgado': [ROW.P, ROW.T, ROW.sumF],
   'plano-inclinado': [ROW.P, ROW.Px, ROW.Py, ROW.N, ROW.fr, ROW.sumF],
   poleas: [],
