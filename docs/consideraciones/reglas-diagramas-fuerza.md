@@ -68,7 +68,7 @@ Pipeline reutilizado: `validate → solve (por escenario) → infer → buildSce
 - `F` — horizontal según signo (`+` → derecha, `−` → izquierda); `fr` — opuesta a la fuerza impulsora.
 - `T` — desde el borde superior hacia arriba.
 - `ΣF` — flecha indicativa (`free: true`, `resultant: true`), visibles solo cuando `ΣF ≠ 0`; en el inclinado paralela al plano (`θ` si positiva, si no `θ+180`); en cuerpo-colgado **vertical** (`270` si positiva, `90` si negativa).
-- **No se renderizan vectores que no sean fuerzas:** la aceleración `a` es una magnitud cinemática, no una fuerza, por lo que **no** se dibuja. `ΣF` es la **suma** de los vectores de fuerza y, por defecto, su vector **no** se dibuja (su etiqueta sí).
+- **No se renderizan vectores que no sean fuerzas:** la aceleración `a` es una magnitud cinemática, no una fuerza, por lo que **no** se dibuja. `ΣF` es la **suma** de los vectores de fuerza; su vector se dibuja **solo** cuando el usuario lo activa, y al hacerlo apaga y deshabilita todos los demás vectores (ver §6).
 - Plano inclinado (ángulos en grados): `N = θ−90`, `P∥ = θ`, `P⊥ = θ+90`, `fr = θ+180`.
 
 Geometría en `src/core/layout-engine.ts`: anclas según `VectorNode.anchor` (`top`/`bottom`/`left`/`right`/`center`); vectores libres con offsets (`FREE_FORCE_Y_OFFSET 15`, `FREE_ACCEL_Y_OFFSET 45`; perpendiculares a la rampa `50`/`90`).
@@ -85,15 +85,16 @@ Geometría en `src/core/layout-engine.ts`: anclas según `VectorNode.anchor` (`t
 Tarjeta **"Elementos del diagrama"** (`DiagramControlsCardFuerza`): tabla de **3 columnas** (Var / Vector / Símbolo), sin columna "Móvil" (la masa es única y siempre visible). Filas **planas** por escenario, sin subtítulos de grupo ni líneas separadoras. Interruptores `role="switch"` con `aria-label`.
 
 Filas por escenario:
-- **superficie-horizontal**: `P`, `N`, `F`, `fr`, `ΣF`
+- **superficie-horizontal**: `P`, `N`, `F`, `F2`, `fr`, `ΣF`
 - **cuerpo-colgado**: `P`, `T`, `ΣF`
 - **plano-inclinado**: `P`, `P∥`, `P⊥`, `N`, `fr`, `ΣF`
 
 Reglas de visibilidad:
-- **Vector**: visibilidad final = AND entre el toggle y la condición física (`ΣF ≠ 0`, `fr ≠ 0`). `ΣF` tiene su **vector apagado por defecto** (es la suma de las fuerzas, no una fuerza adicional). En el DCL, un vector oculto por el toggle conserva su etiqueta (geometría individual).
-- **Símbolo**: se dibuja solo si Vector está activo. Si Vector se apaga, Símbolo se apaga automáticamente (recuerda el estado previo). Si Vector se reenciende, Símbolo vuelve a encenderse solo si estaba activo antes de que Vector se apagara.
+- **Vector**: visibilidad final = AND entre el toggle y la condición física (`ΣF ≠ 0`, `fr ≠ 0`). En el DCL, un vector oculto por el toggle conserva su etiqueta (geometría individual).
+- **ΣF cascading**: cuando el vector de `ΣF` se activa, se guarda snapshot del estado de Vector y Símbolo de todos los demás elementos (`OTHER_VECTOR_KEYS`), ambos se apagan y la fila se deshabilita con tooltip `"ΣF activo: solo se muestra el vector resultante"`. Al desactivar `ΣF`, se restauran los estados previos de Vector y Símbolo. `ΣF` **siempre es seleccionable** (no tiene `zeroKey`).
+- **Símbolo**: se dibuja solo si Vector está activo. Si Vector se apaga, Símbolo se apaga automáticamente (recuerda el estado previo). Si Vector se reenciende, Símbolo vuelve a encenderse solo si estaba activo antes de que Vector se apagara. Cuando `ΣF` está activo, el toggle de Símbolo de las demás filas se muestra en OFF y deshabilitado (independientemente de su estado interno real).
 - Fila deshabilitada cuando la magnitud es 0 (tooltip `"{id} = 0: este elemento no se dibuja"`): `fr` con `μk = 0`, `ΣF = 0`, `F = 0`.
-- Al cambiar de escenario, los controles se reinician a los defaults del nuevo escenario (`defaultControlsFor` → todos activos excepto el vector de `ΣF`).
+- Al cambiar de escenario, los controles se reinician a los defaults del nuevo escenario (`defaultControlsFor` → todos activos).
 
 ---
 
@@ -102,7 +103,14 @@ Reglas de visibilidad:
 La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`DiagramSection`, props `sceneSvg`/`dclSvg`; el resto de generadores sigue usando `svg` como antes):
 
 - **Izquierda — Escena (`sceneSvg`)**: solo los elementos gráficos: superficie/rampa, masa (sprite) y actor. Se obtiene del `layoutScene` filtrando nodos `vector` y `label` (`renderSceneOnly` en `engine-fuerza.ts`). La escena es compacta: viewport **476×400** y superficie/rampa de **450px** (medida fija del generador de fuerza, más corta que la usada en MRUV), ya que solo representa los elementos gráficos, no movimiento.
-- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`). Las flechas son **proporcionales a la magnitud**: la mayor fuerza visible se dibuja a 80px y el resto se escala (`MIN_VECTOR_LENGTH 50px` para fuerzas muy pequeñas), por lo que el DCL refleja las proporciones reales entre fuerzas (p. ej. `N = Py < P`).
+- **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`). Las flechas usan un **algoritmo de pseudo-escalado por dirección de referencia** (ver abajo), por lo que el DCL refleja las proporciones reales entre fuerzas (p. ej. `N = Py < P`).
+
+**Pseudo-escalado por dirección de referencia** (`findReferenceDirection` + `lengthOf`):
+
+1. Se agrupan las fuerzas visibles **no resultantes** por ángulo (redondeado a grados). La **dirección de referencia** es el grupo con más fuerzas; empate: mayor suma de magnitudes. Se excluye `ΣF` (resultante) de este cálculo.
+2. **Cadena de referencia**: se distribuye `referenceLength` proporcionalmente entre las fuerzas de la dirección de referencia, cada una con mínimo `MIN_VECTOR_LENGTH` (50px). `referenceLength = max(50, 80 × totalMagnitude / maxMagnitude)` — **sin tope superior** (para preservar proporciones cuando el mínimo infla la cadena).
+3. **Otras fuerzas** (no resultantes): si su magnitud > `refDir.totalMagnitude` → `min(160, refChainTotal × 1.2)`; si es igual → `refChainTotal`; si es menor → fallback `clamp(magnitude × scale, 50, 80)`.
+4. `ΣF` (resultante): siempre usa fallback estándar `clamp(|ΣF| × scale, 50, 80)`, dibujada **solo** desde el borde del círculo (`resultant: true`).
 
 **Encadenamiento:** fuerzas con **igual dirección y sentido** se agrupan por ángulo (normalizado a `[0, 360)` y redondeado a grados) y se dibujan **una después de la otra**: la primera parte del borde del círculo y cada siguiente parte de la punta de la anterior (cabeza-cola). El orden dentro de un grupo sigue el de la escena (`P`, `N`, `F`, `fr`, `T`, `P∥`, `P⊥`, `ΣF`). **`ΣF` (resultante) nunca se encadena**: como es la suma del resto, se dibuja **solo** (desde el borde del círculo, `resultant: true`), para no parecer una fuerza adicional. Ejemplo: en superficie-horizontal, `F` (a la derecha) se dibuja sola; en cuerpo-colgado con `a > 0`, `T` (hacia arriba) se dibuja sola.
 
@@ -150,4 +158,4 @@ Cuando faltan campos requeridos: superficie (línea horizontal, sin rampa) + mas
 
 - `npm run build` (typecheck + bundle, obligatorio) y `npm run lint`.
 - Smoke test de regresión: MRU, MRUV, Plano Cartesiano.
-- Smoke por escenario de Fuerza: `m ≤ 0`, `μk < 0`, `μs < 0`, `θ` fuera de rango, `a < −g` (cuerpo-colgado), transición estático→cinético en Suelo (`|F|` vs `μs·N`) y Plano (`P∥` vs `μs·N`), `ΣF = 0` (sin vector), `a` no se dibuja, encadenamiento de fuerzas en DCL (resultante nunca encadenada) y toggles de visibilidad.
+- Smoke por escenario de Fuerza: `m ≤ 0`, `μk < 0`, `μs < 0`, `θ` fuera de rango, `a < −g` (cuerpo-colgado), transición estático→cinético en Suelo (`|F|` vs `μs·N`) y Plano (`P∥` vs `μs·N`), `ΣF = 0` (sin vector), `a` no se dibuja, encadenamiento de fuerzas en DCL (resultante nunca encadenada), pseudo-escalado por dirección de referencia y cascading de `ΣF` (activar vector apaga y deshabilita los demás, desactivar restaura).
