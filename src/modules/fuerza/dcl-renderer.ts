@@ -23,6 +23,45 @@ interface VectorGeometry {
   tip: Point;
 }
 
+interface ReferenceDirection {
+  angle: number;
+  totalMagnitude: number;
+  maxMagnitude: number;
+  count: number;
+}
+
+function findReferenceDirection(vectors: VectorNode[]): ReferenceDirection | null {
+  const groups = new Map<number, { totalMagnitude: number; maxMagnitude: number; count: number }>();
+
+  for (const v of vectors) {
+    if (v.resultant) continue;
+    const key = Math.round(vectorAngle(v));
+    const absMag = Math.abs(v.magnitude ?? 0);
+    const existing = groups.get(key);
+    if (existing) {
+      existing.totalMagnitude += absMag;
+      existing.maxMagnitude = Math.max(existing.maxMagnitude, absMag);
+      existing.count += 1;
+    } else {
+      groups.set(key, { totalMagnitude: absMag, maxMagnitude: absMag, count: 1 });
+    }
+  }
+
+  if (groups.size === 0) return null;
+
+  let best: ReferenceDirection | null = null;
+  for (const [angle, data] of groups) {
+    if (
+      best === null ||
+      data.count > best.count ||
+      (data.count === best.count && data.totalMagnitude > best.totalMagnitude)
+    ) {
+      best = { angle, ...data };
+    }
+  }
+  return best;
+}
+
 function flatten(root: SceneGraph): SceneGraphNode[] {
   const result: SceneGraphNode[] = [];
 
@@ -158,7 +197,37 @@ export function renderFuerzaDCL(scene: SceneGraph): string {
 
   const maxMagnitude = Math.max(0, ...visibleVectors.map((v) => Math.abs(v.magnitude ?? 0)));
   const scale = maxMagnitude > 0 ? VECTOR_LENGTH / maxMagnitude : 1;
+
+  const refDir = findReferenceDirection(visibleVectors);
+  const refLengths = new Map<string, number>();
+
+  if (refDir) {
+    const referenceLength = Math.max(
+      MIN_VECTOR_LENGTH,
+      VECTOR_LENGTH * refDir.totalMagnitude / refDir.maxMagnitude,
+    );
+    for (const v of visibleVectors) {
+      if (v.resultant) continue;
+      if (Math.round(vectorAngle(v)) !== refDir.angle) continue;
+      const absMag = Math.abs(v.magnitude ?? 0);
+      refLengths.set(v.id, Math.max(MIN_VECTOR_LENGTH, refDir.totalMagnitude > 0 ? referenceLength * absMag / refDir.totalMagnitude : referenceLength));
+    }
+  }
+
+  const refChainTotal = [...refLengths.values()].reduce((a, b) => a + b, 0);
+
   const lengthOf = (v: VectorNode) => {
+    if (refLengths.has(v.id)) return refLengths.get(v.id)!;
+    if (refDir && !v.resultant) {
+      const magnitude = Math.abs(v.magnitude ?? 0);
+      if (refDir.totalMagnitude > 0 && magnitude > refDir.totalMagnitude) {
+        return Math.min(VECTOR_LENGTH + 80, refChainTotal * 1.2);
+      }
+      if (refDir.totalMagnitude > 0 && magnitude === refDir.totalMagnitude) {
+        return refChainTotal;
+      }
+      return Math.max(MIN_VECTOR_LENGTH, Math.min(VECTOR_LENGTH, magnitude * scale));
+    }
     const scaled = Math.abs(v.magnitude ?? 0) * scale;
     return Math.max(MIN_VECTOR_LENGTH, Math.min(VECTOR_LENGTH, scaled));
   };

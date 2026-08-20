@@ -32,7 +32,7 @@ const ROW: Record<FuerzaElementId, ControlRowDef> = {
   F2: { id: 'F2', label: 'F2', hasVector: true, zeroKey: 'F2' },
   fr: { id: 'fr', label: 'Fr', hasVector: true, zeroKey: 'fr' },
   T: { id: 'T', label: 'T', hasVector: true },
-  sumF: { id: 'sumF', label: '\u03A3F', hasVector: true, zeroKey: 'sumF' },
+  sumF: { id: 'sumF', label: '\u03A3F', hasVector: true },
   a: { id: 'a', label: 'a', hasVector: true, zeroKey: 'a' },
   Px: { id: 'Px', label: 'P\u2225', hasVector: true },
   Py: { id: 'Py', label: 'P\u22A5', hasVector: true },
@@ -51,11 +51,14 @@ interface ControlRowFuerzaProps {
   onControlChange: (element: FuerzaElementId, field: ControlField, value: boolean) => void;
   disabled?: boolean;
   reason?: string;
+  overrideShowVector?: boolean;
+  overrideShowLabel?: boolean;
 }
 
-function ControlRowFuerza({ row, control, onControlChange, disabled, reason }: ControlRowFuerzaProps) {
+function ControlRowFuerza({ row, control, onControlChange, disabled, reason, overrideShowVector, overrideShowLabel }: ControlRowFuerzaProps) {
   const richLabel = identToHTML(row.label) ?? row.label;
-  const showVector = control.showVector ?? false;
+  const showVector = overrideShowVector ?? (control.showVector ?? false);
+  const showLabel = overrideShowLabel ?? control.showLabel;
   const savedLabelRef = useRef<boolean>(true);
 
   const toggleVector = (next: boolean) => {
@@ -89,7 +92,7 @@ function ControlRowFuerza({ row, control, onControlChange, disabled, reason }: C
       </span>
       <span className="controls-cell">
         <ToggleSwitch
-          checked={control.showLabel}
+          checked={showLabel}
           disabled={disabled || !showVector}
           label={`Mostrar símbolo de ${row.label}`}
           title={reason}
@@ -131,10 +134,13 @@ export function DiagramControlsCardFuerza({
         </div>
         {groups.map((row) => {
           const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
-          const disabled = rowZero;
-          const reason = rowZero
-            ? `${row.label} = 0: este elemento no se dibuja`
-            : undefined;
+          const sumFActive = controls.sumF.showVector && row.id !== 'sumF';
+          const disabled = rowZero || sumFActive;
+          const reason = sumFActive
+            ? 'ΣF activo: solo se muestra el vector resultante'
+            : rowZero
+              ? `${row.label} = 0: este elemento no se dibuja`
+              : undefined;
           return (
             <ControlRowFuerza
               key={row.id}
@@ -143,6 +149,8 @@ export function DiagramControlsCardFuerza({
               onControlChange={onControlChange}
               disabled={disabled}
               reason={reason}
+              overrideShowVector={sumFActive ? false : undefined}
+              overrideShowLabel={sumFActive ? false : undefined}
             />
           );
         })}

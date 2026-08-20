@@ -244,11 +244,11 @@ export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   });
 
   children.push(
-    ...mkLabel('label-P', 'label-P', true, sc.P.showLabel, sc.P.showValue, model.P, FUnit),
+    ...mkLabel('label-P', 'label-P', true, sc.P.showLabel, sc.P.showValue, Math.cos(90 * Math.PI / 180) < 0 ? -model.P : model.P, FUnit),
     ...mkLabel('label-N', 'label-N', hasNormal, sc.N.showLabel, sc.N.showValue, model.N, FUnit),
-    ...mkLabel('label-F1', 'label-F1', showF1, sc.F.showLabel, sc.F.showValue, model.F1.magnitude, FUnit),
-    ...mkLabel('label-F2', 'label-F2', showF2, sc.F2?.showLabel ?? false, sc.F2?.showValue ?? true, model.F2.magnitude, FUnit),
-    ...mkLabel('label-fr', 'label-fr', showFr, sc.fr.showLabel, sc.fr.showValue, model.fr, FUnit),
+    ...mkLabel('label-F1', 'label-F1', showF1, sc.F.showLabel, sc.F.showValue, Math.cos((model.F1.angle * Math.PI) / 180) < 0 ? -model.F1.magnitude : model.F1.magnitude, FUnit),
+    ...mkLabel('label-F2', 'label-F2', showF2, sc.F2?.showLabel ?? false, sc.F2?.showValue ?? true, Math.cos((model.F2.angle * Math.PI) / 180) < 0 ? -model.F2.magnitude : model.F2.magnitude, FUnit),
+    ...mkLabel('label-fr', 'label-fr', showFr, sc.fr.showLabel, sc.fr.showValue, frOpposesNet ? -model.fr : model.fr, FUnit),
     ...mkLabel('label-T', 'label-T', hasTension, sc.T.showLabel, sc.T.showValue, model.T, FUnit),
     ...mkLabel('label-Px', 'label-Px', hasPx, sc.Px.showLabel, sc.Px.showValue, model.Px, FUnit),
     ...mkLabel('label-Py', 'label-Py', hasPy, sc.Py.showLabel, sc.Py.showValue, model.Py, FUnit),

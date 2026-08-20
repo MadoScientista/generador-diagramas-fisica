@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef } from 'react';
 import { useDiagramControls } from '../hooks/useDiagramControls.ts';
 import { useFuerzaDiagram } from '../hooks/useFuerzaDiagram.ts';
 import { DiagramDataCardFuerza } from '../ui/components/form/DiagramDataCardFuerza.tsx';
@@ -9,10 +9,12 @@ import { CollapsibleCard } from '../ui/components/shared/CollapsibleCard.tsx';
 import { DiagramSection, type ScenarioTab } from '../ui/components/diagram/DiagramSection.tsx';
 import { FrictionVsAppliedForceGraph } from '../ui/components/diagram/graphs/FrictionVsAppliedForceGraph.tsx';
 import type { CharacterType, GroundType } from '../core/types.ts';
-import type { ScenarioId, ScenarioControls } from '../modules/fuerza/types.ts';
+import type { ScenarioId, ScenarioControls, FuerzaElementId } from '../modules/fuerza/types.ts';
 import { defaultControlsFor, defaultScenarioControlsFor } from '../modules/fuerza/types.ts';
 
 const DEFAULT_SCENARIO: ScenarioId = 'superficie-horizontal';
+
+const OTHER_VECTOR_KEYS: FuerzaElementId[] = ['P', 'N', 'F', 'F2', 'fr', 'T', 'Px', 'Py'];
 
 const SCENARIO_TABS: ScenarioTab[] = [
   { id: 'superficie-horizontal', label: 'Suelo' },
@@ -23,8 +25,48 @@ const SCENARIO_TABS: ScenarioTab[] = [
 
 export function FuerzaGeneratorPage() {
   const [scenario, setScenario] = useState<ScenarioId>(DEFAULT_SCENARIO);
-  const { controls, handleControlChange, resetControls } = useDiagramControls(
+  const { controls, handleControlChange: rawHandleControlChange, resetControls } = useDiagramControls(
     defaultControlsFor(DEFAULT_SCENARIO)
+  );
+
+  const savedVectorsRef = useRef<Record<string, { showVector: boolean; showLabel: boolean }>>({});
+
+  const handleControlChange = useCallback(
+    (element: keyof typeof controls, field: 'showLabel' | 'showValue' | 'showVector', value: boolean) => {
+      if (element === 'sumF' && field === 'showVector') {
+        if (value) {
+          const snapshot: Record<string, { showVector: boolean; showLabel: boolean }> = {};
+          for (const key of OTHER_VECTOR_KEYS) {
+            snapshot[key] = {
+              showVector: controls[key].showVector ?? false,
+              showLabel: controls[key].showLabel ?? false,
+            };
+          }
+          savedVectorsRef.current = snapshot;
+          for (const key of OTHER_VECTOR_KEYS) {
+            if (controls[key].showVector) {
+              rawHandleControlChange(key, 'showVector', false);
+            }
+            if (controls[key].showLabel) {
+              rawHandleControlChange(key, 'showLabel', false);
+            }
+          }
+        } else {
+          for (const key of OTHER_VECTOR_KEYS) {
+            const saved = savedVectorsRef.current[key];
+            if (saved?.showVector) {
+              rawHandleControlChange(key, 'showVector', true);
+            }
+            if (saved?.showLabel) {
+              rawHandleControlChange(key, 'showLabel', true);
+            }
+          }
+          savedVectorsRef.current = {};
+        }
+      }
+      rawHandleControlChange(element, field, value);
+    },
+    [controls, rawHandleControlChange]
   );
 
   const [scenarioControls, setScenarioControls] = useState<ScenarioControls>(
