@@ -12,9 +12,8 @@ Pipeline reutilizado: `validate → solve (por escenario) → infer → buildSce
 
 - **Engine propio**: `PhysicsDiagramEngineFuerza` (`src/app/engine-fuerza.ts`). Mismo patrón que MRUV: si faltan campos requeridos → `renderBase`; si no → valida → `resolveFuerza` → `infer` → `buildScene` → `layout` → `render`. Los engines no están unificados.
 - **Hooks**: `usePhysicsEngineFuerza.ts` y `useFuerzaDiagram.ts` (espejo de `useMRUVDiagram`). El motor corre automáticamente cuando hay suficientes campos (sin botón "Calcular").
-- **Salida del engine**: devuelve **tres SVGs** (ver §7):
-  - `svg` — diagrama combinado (escena + vectores + etiquetas, viewport 476×400). Ya **no se usa para exportar**; la exportación usa `sceneSvg`/`dclSvg` (§7).
-  - `sceneSvg` — solo la escena gráfica.
+- **Salida del engine**: devuelve **dos SVGs** (ver §7):
+  - `svg` — diagrama combinado: escena + vectores + etiquetas (viewport 476×400). Se muestra en el panel izquierdo y es lo que exporta "Exportar Escenario".
   - `dclSvg` — diagrama de cuerpo libre.
 
 ---
@@ -100,9 +99,9 @@ Reglas de visibilidad:
 
 ## 7. Renderizado: dos subsecciones
 
-La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`DiagramSection`, props `sceneSvg`/`dclSvg`; el resto de generadores sigue usando `svg` como antes):
+La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`DiagramSection`, props `svg`/`dclSvg`; el resto de generadores sigue usando solo `svg`):
 
-- **Izquierda — Escena (`sceneSvg`)**: solo los elementos gráficos: superficie/rampa, masa (sprite) y actor. Se obtiene del `layoutScene` filtrando nodos `vector` y `label` (`renderSceneOnly` en `engine-fuerza.ts`). La escena es compacta: viewport **476×400** y superficie/rampa de **450px** (medida fija del generador de fuerza, más corta que la usada en MRUV), ya que solo representa los elementos gráficos, no movimiento.
+- **Izquierda — Escena (`svg`)**: la escena física **con sus vectores de fuerza y etiquetas dibujados encima** (superficie/rampa, masa (sprite), actores, vectores P/N/F/fr/T/P∥/P⊥/ΣF y etiquetas, incluidos μs/μk). Viewport compacto: **476×400** y superficie/rampa de **450px** (medida fija del generador de fuerza, más corta que la usada en MRUV), ya que solo representa los elementos gráficos, no movimiento. La visibilidad de estos vectores/etiquetas se controla desde la tarjeta "Elementos Escenario" (`scenarioControls`).
 - **Derecha — DCL (`dclSvg`)**: diagrama de cuerpo libre. Círculo **negro** (diámetro **10 px**) centrado en un viewport **600×600**; los vectores de fuerza y sus etiquetas parten del círculo. Renderizador propio `renderFuerzaDCL` (`src/modules/fuerza/dcl-renderer.ts`). Las flechas usan un **algoritmo de pseudo-escalado por dirección de referencia** (ver abajo), por lo que el DCL refleja las proporciones reales entre fuerzas (p. ej. `N = Py < P`).
 
 **Pseudo-escalado por dirección de referencia** (`findReferenceDirection` + `lengthOf`):
@@ -114,7 +113,7 @@ La tarjeta donde se renderiza el diagrama muestra **dos SVG lado a lado** (`Diag
 
 **Encadenamiento:** fuerzas con **igual dirección y sentido** se agrupan por ángulo (normalizado a `[0, 360)` y redondeado a grados) y se dibujan **una después de la otra**: la primera parte del borde del círculo y cada siguiente parte de la punta de la anterior (cabeza-cola). El orden dentro de un grupo sigue el de la escena (`P`, `N`, `F`, `fr`, `T`, `P∥`, `P⊥`, `ΣF`). **`ΣF` (resultante) nunca se encadena**: como es la suma del resto, se dibuja **solo** (desde el borde del círculo, `resultant: true`), para no parecer una fuerza adicional. Ejemplo: en superficie-horizontal, `F` (a la derecha) se dibuja sola; en cuerpo-colgado con `a > 0`, `T` (hacia arriba) se dibuja sola.
 
-**Exportación:** en la pestaña **Diagrama**, los botones son **"Descargar Escena"** (exporta `sceneSvg` como PNG, `diagrama-fuerza.png`) y **"Exportar DCL"** (exporta `dclSvg` como PNG, `dcl-fuerza.png`), ambos vía `useExportPNG` (canvas, escala 2×). En la pestaña **Gráficos** se mantienen los botones genéricos **"Exportar SVG"/"Exportar PNG"** para el gráfico activo. Los botones personalizados se inyectan con la prop `exportButtons` de `DiagramSection` (solo el generador de fuerza la usa).
+**Exportación:** en la pestaña **Diagrama**, los botones son **"Exportar Escenario"** (exporta `svg` — la escena con vectores y etiquetas, tal como se ve en pantalla — como PNG, `diagrama-fuerza.png`) y **"Exportar DCL"** (exporta `dclSvg` como PNG, `dcl-fuerza.png`), ambos vía `useExportPNG` (canvas, escala 2×). En la pestaña **Gráficos** se mantienen los botones genéricos **"Exportar SVG"/"Exportar PNG"** para el gráfico activo. Los botones personalizados se inyectan con la prop `exportButtons` de `DiagramSection` (solo el generador de fuerza la usa).
 
 ---
 
@@ -132,7 +131,7 @@ Cuando faltan campos requeridos: superficie (línea horizontal, sin rampa) + mas
 - **Card "Datos del diagrama"** (`DiagramDataCardFuerza`): inputs por escenario (`m`, `F`, `θ`, `a` con `InputWithUnit`; `μs`/`μk` siempre con `PlainInput` sin unidad, en ese orden; `g` fija). Sin botón "Calcular". Botón "Borrar datos".
 - **Card "Elementos del diagrama"** (§6).
 - **Card "Apariencia del diagrama"** (`DiagramAppearanceCardFuerza`): selectores **Masa** y **Actor** (estilos `appearance-card`/`appearance-field`, labels con `htmlFor`/`id`). Reemplaza al selector "Móvil" de `DiagramAppearanceCard` (que sigue usándose en MRU/MRUV).
-- **`DiagramSection`**: pill **Diagrama / Gráficos** y, en la pestaña Diagrama, botones **Descargar Escena** / **Exportar DCL** (ambos PNG). En "Gráficos", solo superficie-horizontal tiene datos: "Fuerza de roce vs Fuerza aplicada" (`FrictionVsAppliedForceGraph`); los demás muestran "No hay graficos disponibles para este escenario".
+- **`DiagramSection`**: pill **Diagrama / Gráficos** y, en la pestaña Diagrama, botones **Exportar Escenario** / **Exportar DCL** (ambos PNG). En "Gráficos", solo superficie-horizontal tiene datos: "Fuerza de roce vs Fuerza aplicada" (`FrictionVsAppliedForceGraph`); los demás muestran "No hay graficos disponibles para este escenario".
 - **Borrar datos** resetea inputs (a defaults `m = 1`, `F = 1`, `μs = 0.15`, `μk = 0.1`, `g = 9.8`), unidades, visibilidad, escenario (Suelo), masa/actor y salida a defaults.
 
 ---
@@ -150,7 +149,7 @@ Cuando faltan campos requeridos: superficie (línea horizontal, sin rampa) + mas
 - `layout-engine.ts` — anclas de vectores, vectores rotados/libres, superficie/rampa, actor (`ACTOR_GAP 0`).
 - `renderer.ts` — `renderVector` vertical/rotado, `renderSurface`.
 - `sprite-registry.ts` — sprites de masa y actores (raw SVG → data URI).
-- `DiagramSection.tsx` — vista dividida `sceneSvg`/`dclSvg` y prop `exportButtons` (botones PNG personalizados); `App.css` — `.diagram-section-split` (dos paneles, apilado en responsive).
+- `DiagramSection.tsx` — vista dividida `svg`/`dclSvg` y prop `exportButtons` (botones PNG personalizados); `App.css` — `.diagram-section-split` (dos paneles, apilado en responsive).
 
 ---
 

@@ -5,7 +5,6 @@ import type {
   SceneGraph,
   CharacterType,
   GroundType,
-  LayoutScene,
 } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
 import type { FuerzaDiagramControls, ScenarioControls, ScenarioId, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
@@ -42,20 +41,10 @@ interface PipelineResultExtended {
   message?: string;
   detail?: string;
   svg?: string;
-  sceneSvg?: string;
   dclSvg?: string;
   layoutScene?: unknown;
   computedField?: null | string;
   resolvedValues?: FuerzaResolvedVars;
-}
-
-function renderSceneOnly(layoutScene: LayoutScene): string {
-  return render({
-    ...layoutScene,
-    nodes: layoutScene.nodes.filter(
-      (pn) => pn.node.type !== 'vector' && pn.node.type !== 'label'
-    ),
-  });
 }
 
 function filterSceneForDCL(scene: SceneGraph, controls: FuerzaDiagramControls): SceneGraph {
@@ -219,7 +208,6 @@ export class PhysicsDiagramEngineFuerza {
     return {
       type: 'success',
       svg,
-      sceneSvg: renderSceneOnly(layoutScene),
       dclSvg: renderFuerzaDCL(filterSceneForDCL(sceneGraph, controls)),
       layoutScene,
       computedField: null,
@@ -260,7 +248,6 @@ export class PhysicsDiagramEngineFuerza {
     return {
       type: 'success',
       svg,
-      sceneSvg: renderSceneOnly(layoutScene),
       dclSvg: renderFuerzaDCL(baseScene),
       layoutScene,
     };

@@ -5,7 +5,7 @@ import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
 import type { FuerzaDiagramControls, ScenarioControls, ScenarioId, FuerzaFieldKey, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
 
-type FuerzaEngineResult = PipelineResult & { sceneSvg?: string; dclSvg?: string };
+type FuerzaEngineResult = PipelineResult & { dclSvg?: string };
 
 export function useFuerzaDiagram(
   controls: FuerzaDiagramControls,
@@ -36,7 +36,6 @@ export function useFuerzaDiagram(
   const prevUnitsRef = useRef({ mUnit, FUnit, aUnit });
 
   const svg = result && result.type === 'success' ? result.svg : null;
-  const sceneSvg = result && result.type === 'success' ? result.sceneSvg ?? null : null;
   const dclSvg = result && result.type === 'success' ? result.dclSvg ?? null : null;
   const error = result && result.type !== 'success' ? result.message : null;
   const errorDetail =
@@ -157,7 +156,7 @@ export function useFuerzaDiagram(
     values: { m, F, F2, alpha2, muK, muS, theta, a, g },
     resolvedValues,
     units: { mUnit, FUnit, aUnit },
-    result: { svg, sceneSvg, dclSvg, error, errorDetail },
+    result: { svg, dclSvg, error, errorDetail },
     handleChange,
     handleGChange,
     handleUnitChange,

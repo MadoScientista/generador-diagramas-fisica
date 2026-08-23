@@ -22,7 +22,6 @@ interface ExportAction {
 
 interface DiagramSectionProps {
   svg: string | null;
-  sceneSvg?: string | null;
   dclSvg?: string | null;
   error: string | null;
   errorDetail?: string | null;
@@ -53,7 +52,6 @@ function DiagramExportButton({ label, svg, filename }: ExportAction) {
 
 export function DiagramSection({
   svg,
-  sceneSvg,
   dclSvg,
   error,
   errorDetail,
@@ -219,7 +217,7 @@ export function DiagramSection({
               <div className="diagram-section-placeholder">
                 <p>Ajusta los valores para generar el diagrama</p>
               </div>
-            ) : sceneSvg && dclSvg ? (
+            ) : dclSvg ? (
               <div className="diagram-section-body">
                 <div className="diagram-section-split">
                   <div className="diagram-section-svg">

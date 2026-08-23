@@ -216,7 +216,6 @@ export function FuerzaGeneratorPage() {
       <section className="diagram-section diagram-section--stretch">
         <DiagramSection
           svg={isPlaceholderScenario ? null : result.svg}
-          sceneSvg={isPlaceholderScenario ? null : result.sceneSvg}
           dclSvg={isPlaceholderScenario ? null : result.dclSvg}
           error={isPlaceholderScenario ? null : result.error}
           errorDetail={isPlaceholderScenario ? null : result.errorDetail}
@@ -230,7 +229,7 @@ export function FuerzaGeneratorPage() {
           diagramTabLabel="Diagramas"
           graphsTabLabel="Gráfico"
           exportButtons={[
-            { label: 'Exportar Escenario', svg: isPlaceholderScenario ? null : result.sceneSvg, filename: 'diagrama-fuerza.png' },
+            { label: 'Exportar Escenario', svg: isPlaceholderScenario ? null : result.svg, filename: 'diagrama-fuerza.png' },
             { label: 'Exportar DCL', svg: isPlaceholderScenario ? null : result.dclSvg, filename: 'dcl-fuerza.png' },
           ]}
         />
