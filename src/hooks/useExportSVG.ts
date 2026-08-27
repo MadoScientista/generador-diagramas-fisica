@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-export function useExportSVG(svg: string | null, filename = 'diagrama-mru.svg') {
+export function useExportSVG(svg: string | null, filename = 'diagrama.svg') {
   const exportSVG = useCallback(() => {
     if (!svg) return;
 

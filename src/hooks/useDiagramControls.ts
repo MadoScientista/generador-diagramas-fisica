@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import type { ElementControls } from '../modules/mru/types.ts';
+import type { ElementControls } from '../modules/mruv/types.ts';
 
 export type { ElementControls };
 

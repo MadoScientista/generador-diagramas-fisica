@@ -1,7 +1,9 @@
 export function Footer() {
   return (
     <footer className="site-footer">
-      <p>Generador de Diagramas de Fisica &copy; {new Date().getFullYear()}</p>
+      <div className="content-container">
+        <p>Generador de Diagramas de Fisica &copy; {new Date().getFullYear()}</p>
+      </div>
     </footer>
   );
 }

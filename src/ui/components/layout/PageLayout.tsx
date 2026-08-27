@@ -7,7 +7,9 @@ export function PageLayout() {
     <div className="page-layout">
       <NavBar />
       <main className="page-content">
-        <Outlet />
+        <div className="content-container">
+          <Outlet />
+        </div>
       </main>
       <Footer />
     </div>
