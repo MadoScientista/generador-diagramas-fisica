@@ -1,4 +1,5 @@
 import type { CharacterType, GroundType } from '../../../core/types.ts';
+import { FIELD_LABEL, SELECT_INPUT } from '../shared/styles.ts';
 
 export type { CharacterType, GroundType };
 
@@ -35,11 +36,14 @@ export function DiagramAppearanceCard({
   onGroundChange,
 }: DiagramAppearanceProps) {
   return (
-    <div className="appearance-card">
-      <div className="appearance-field">
-        <label htmlFor="character-select">Movil</label>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="character-select" className={FIELD_LABEL}>
+          Movil
+        </label>
         <select
           id="character-select"
+          className={SELECT_INPUT}
           value={character}
           onChange={(e) => onCharacterChange(e.target.value as CharacterType)}
         >
@@ -49,10 +53,13 @@ export function DiagramAppearanceCard({
         </select>
       </div>
       {onGroundChange && ground ? (
-        <div className="appearance-field">
-          <label htmlFor="ground-select">Suelo</label>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="ground-select" className={FIELD_LABEL}>
+            Suelo
+          </label>
           <select
             id="ground-select"
+            className={SELECT_INPUT}
             value={ground}
             onChange={(e) => onGroundChange(e.target.value as GroundType)}
           >

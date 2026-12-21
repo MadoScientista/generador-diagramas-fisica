@@ -44,6 +44,7 @@ Note: engines are **not** unified yet. They duplicate the pipeline logic with di
 - Do not modify anything unless the user explicitly indicates otherwise.
 - **Language:** UI text, error messages, and comments are in Spanish.
 - **Imports use `.ts`/`.tsx` extensions** everywhere (enforced by `verbatimModuleSyntax`).
+- **Estilos con Tailwind CSS v4:** configurado con `@tailwindcss/vite` en `vite.config.ts`; la entrada está en `src/index.css` (`@import 'tailwindcss'`, tokens de diseño en `@theme` y utilidades propias con `@utility`). La UI se estiliza con clases utilitarias de Tailwind directamente en los componentes, sin archivos CSS por componente. Paleta: `sky` para acciones/énfasis y `slate` para superficies/texto; errores con `rose`.
 - **React Compiler** is enabled via `babel-plugin-react-compiler` in `vite.config.ts`. This affects build performance and means hooks follow the Compiler's rules (no manual memoization needed in most cases).
 - **SVG sprites** for characters (person, bike, car) live in `src/assets/sprites/` and are imported as raw SVG via Vite's `?raw` suffix, then converted to data URIs in `sprite-registry.ts`.
 - **Unit system:** `src/core/units.ts` provides `toSI`/`fromSI` converters. All physics math works in SI base units; display units are converted at input/output boundaries.

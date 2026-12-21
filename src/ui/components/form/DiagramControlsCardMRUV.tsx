@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { DiagramControls, ElementControls } from '../../../modules/mruv/types.ts';
 import { identToHTML } from '../../../core/format.ts';
 import { ToggleSwitch } from '../shared/ToggleSwitch.tsx';
+import { CARD } from '../shared/styles.ts';
 
 interface PhysicalZeros {
   vi: boolean;
@@ -28,6 +29,9 @@ interface ControlRowMRUVProps {
   reason?: string;
 }
 
+const CELL = 'border-b border-slate-100 py-1.5 text-center';
+const HEADER_CELL = 'whitespace-nowrap py-2 text-center';
+
 function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: ControlRowMRUVProps) {
   const richLabel = identToHTML(row.label) ?? row.label;
   const showVector = 'showVector' in control ? (control as ElementControls & { showVector: boolean }).showVector : false;
@@ -41,11 +45,11 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
   };
 
   return (
-    <div className="controls-row">
-      <span className="controls-cell element-label">
-        <span className="element-symbol" dangerouslySetInnerHTML={{ __html: richLabel }} />
+    <div className="col-span-full grid grid-cols-subgrid transition-colors hover:bg-slate-50">
+      <span className={`${CELL} text-sm font-medium text-slate-700`}>
+        <span dangerouslySetInnerHTML={{ __html: richLabel }} />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         <ToggleSwitch
           checked={control.showLabel}
           disabled={disabled}
@@ -54,7 +58,7 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
           onChange={() => toggleLabel(!control.showLabel)}
         />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         <ToggleSwitch
           checked={control.showValue}
           disabled={disabled}
@@ -63,7 +67,7 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
           onChange={() => toggleValue(!control.showValue)}
         />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         {row.hasVector ? (
           <ToggleSwitch
             checked={showVector}
@@ -73,10 +77,10 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
             onChange={() => onControlChange(row.id, 'showVector', !showVector)}
           />
         ) : (
-          <span className="controls-cell dim" aria-hidden="true">—</span>
+          <span className="text-slate-300" aria-hidden="true">—</span>
         )}
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         {row.hasCharacter ? (
           <ToggleSwitch
             checked={control.showCharacter ?? false}
@@ -86,7 +90,7 @@ function ControlRowMRUV({ row, control, onControlChange, disabled, reason }: Con
             onChange={() => onControlChange(row.id, 'showCharacter', !(control.showCharacter ?? false))}
           />
         ) : (
-          <span className="controls-cell dim" aria-hidden="true">—</span>
+          <span className="text-slate-300" aria-hidden="true">—</span>
         )}
       </span>
     </div>
@@ -123,21 +127,21 @@ const CONTROL_GROUPS: Array<{ rows: ControlRowDef[] }> = [
 ];
 
 const CONTROL_HEADER = (
-  <div className="controls-row controls-header">
-    <span className="controls-cell">Var</span>
-    <span className="controls-cell">Símbolo</span>
-    <span className="controls-cell">Valor</span>
-    <span className="controls-cell">Vector</span>
-    <span className="controls-cell">Móvil</span>
+  <div className="col-span-full grid grid-cols-subgrid border-b border-slate-200 font-semibold text-slate-500">
+    <span className={HEADER_CELL}>Var</span>
+    <span className={HEADER_CELL}>Símbolo</span>
+    <span className={HEADER_CELL}>Valor</span>
+    <span className={HEADER_CELL}>Vector</span>
+    <span className={HEADER_CELL}>Móvil</span>
   </div>
 );
 
 export function DiagramControlsCardMRUV({ controls, onControlChange, physicalZeros, showTitle = true }: DiagramControlsCardMRUVProps) {
   const table = (
-    <div className="controls-table controls-table--mruv">
+    <div className="grid grid-cols-[60px_repeat(4,1fr)] text-xs">
       {CONTROL_GROUPS.map((group, index) => (
         <Fragment key={index}>
-          {index > 0 && <span className="controls-group-separator" aria-hidden="true" />}
+          {index > 0 && <span className="col-span-full mt-1 pt-2" aria-hidden="true" />}
           {CONTROL_HEADER}
           {group.rows.map((row) => {
             const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
@@ -162,8 +166,8 @@ export function DiagramControlsCardMRUV({ controls, onControlChange, physicalZer
   if (!showTitle) return table;
 
   return (
-    <div className="card">
-      <h3>Elementos del diagrama</h3>
+    <div className={`${CARD} flex w-full flex-col gap-2 p-6`}>
+      <h3 className="mb-2 text-base font-semibold text-slate-800">Elementos del diagrama</h3>
       {table}
     </div>
   );

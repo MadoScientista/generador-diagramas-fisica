@@ -8,6 +8,9 @@ interface UnitSelectProps {
   disabled?: boolean;
 }
 
+const TRIGGER_BASE =
+  'w-[70px] rounded-r-lg border border-slate-300 px-2 py-2 text-center text-base transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-600';
+
 export function UnitSelect({ value, units, onChange, disabled }: UnitSelectProps) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -27,8 +30,12 @@ export function UnitSelect({ value, units, onChange, disabled }: UnitSelectProps
 
   if (units.length <= 1) {
     return (
-      <div className="unit-select">
-        <button className="unit-select-trigger unit-select-trigger--static" disabled type="button">
+      <div className="relative">
+        <button
+          className={`${TRIGGER_BASE} cursor-default bg-slate-50 text-slate-700`}
+          disabled
+          type="button"
+        >
           <span dangerouslySetInnerHTML={{ __html: displayUnitHTML(value) }} />
         </button>
       </div>
@@ -36,9 +43,9 @@ export function UnitSelect({ value, units, onChange, disabled }: UnitSelectProps
   }
 
   return (
-    <div className="unit-select" ref={ref}>
+    <div className="relative" ref={ref}>
       <button
-        className="unit-select-trigger"
+        className={`${TRIGGER_BASE} cursor-pointer bg-slate-50 text-slate-700 hover:bg-slate-100 disabled:cursor-default disabled:bg-slate-100 disabled:text-slate-400`}
         onClick={() => { if (!disabled) setOpen((prev) => !prev); }}
         disabled={disabled}
         type="button"
@@ -48,13 +55,19 @@ export function UnitSelect({ value, units, onChange, disabled }: UnitSelectProps
         <span dangerouslySetInnerHTML={{ __html: displayUnitHTML(value) }} />
       </button>
       {open && (
-        <ul className="unit-select-dropdown" role="listbox" tabIndex={-1}>
+        <ul
+          className="absolute left-0 top-full z-30 mt-0.5 w-max min-w-full list-none rounded-lg border border-slate-200 bg-white p-1 shadow-lg shadow-slate-900/10"
+          role="listbox"
+          tabIndex={-1}
+        >
           {units.map((u) => (
             <li
               key={u}
               role="option"
               aria-selected={u === value}
-              className={`unit-select-option${u === value ? ' selected' : ''}`}
+              className={`cursor-pointer rounded-md px-3 py-1.5 text-center text-base transition-colors hover:bg-slate-100 ${
+                u === value ? 'bg-sky-50 font-medium text-sky-800' : 'text-slate-700'
+              }`}
               onClick={() => { onChange(u); setOpen(false); }}
               dangerouslySetInnerHTML={{ __html: displayUnitHTML(u) }}
             />

@@ -1,5 +1,75 @@
-body {
-  margin: 0;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@import 'tailwindcss';
+
+/* ── Design tokens ───────────────────────────────────────
+   Paleta: sky (acciones/énfasis) + slate (superficies/texto).
+   Estados de error usan rose de forma semántica.
+   ──────────────────────────────────────────────────────── */
+
+@theme {
+  --font-sans: 'Inter', 'Roboto', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'Courier New', monospace;
+
+  --animate-rise: rise 0.4s ease both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Oculta las flechas nativas de los inputs numéricos. */
+@utility no-spinner {
+  appearance: textfield;
+  -moz-appearance: textfield;
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+/* Aparición escalonada de las tarjetas de una columna. */
+@utility stagger-children {
+  & > * {
+    animation: var(--animate-rise);
+  }
+
+  & > *:nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  & > *:nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  & > *:nth-child(4) {
+    animation-delay: 180ms;
+  }
+
+  & > *:nth-child(5) {
+    animation-delay: 240ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    & > * {
+      animation: none;
+    }
+  }
 }

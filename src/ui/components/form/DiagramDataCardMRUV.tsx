@@ -1,6 +1,7 @@
 import { DISTANCE_UNITS, TIME_UNITS, VELOCITY_UNITS, ACCELERATION_UNITS } from '../../../core/units.ts';
 import type { DistanceUnit, TimeUnit, VelocityUnit, AccelerationUnit } from '../../../core/units.ts';
 import { InputWithUnit } from '../form/InputWithUnit.tsx';
+import { CARD, CLEAR_BUTTON } from '../shared/styles.ts';
 
 interface DiagramDataCardMRUVProps {
   values: { xi: string; xf: string; vi: string; vf: string; a: string; t: string };
@@ -99,7 +100,7 @@ export function DiagramDataCardMRUV({
         onChange={(val) => onChange('t', val)}
         onUnitChange={(unit) => onTimeUnitChange(unit as TimeUnit)}
       />
-      <button type="button" className="clear-button" onClick={onClear}>
+      <button type="button" className={CLEAR_BUTTON} onClick={onClear}>
         Borrar datos
       </button>
     </>
@@ -108,8 +109,8 @@ export function DiagramDataCardMRUV({
   if (!showTitle) return inputs;
 
   return (
-    <div className="card">
-      <h3>Datos del diagrama</h3>
+    <div className={`${CARD} flex w-full flex-col gap-2 p-6`}>
+      <h3 className="mb-2 text-base font-semibold text-slate-800">Datos del diagrama</h3>
       {inputs}
     </div>
   );

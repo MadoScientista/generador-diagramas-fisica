@@ -4,6 +4,7 @@ import type { ScenarioId, FuerzaFieldKey } from '../../../modules/fuerza/types.t
 import { FUERZA_SCENARIOS } from '../../../modules/fuerza/types.ts';
 import { identToHTML } from '../../../core/format.ts';
 import { InputWithUnit } from '../form/InputWithUnit.tsx';
+import { CARD, CLEAR_BUTTON, FIELD_HINT, FIELD_LABEL, TEXT_INPUT } from '../shared/styles.ts';
 
 interface DiagramDataCardFuerzaProps {
   scenario: ScenarioId;
@@ -31,19 +32,28 @@ function PlainInput({
 }) {
   const richPlaceholder = identToHTML(placeholder);
   return (
-    <div className="form-field">
-      <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        type="text"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={richPlaceholder ? '' : placeholder}
-        autoComplete="off"
-      />
-      {richPlaceholder && !value && (
-        <span className="input-rich-placeholder" aria-hidden="true" dangerouslySetInnerHTML={{ __html: richPlaceholder }} />
-      )}
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={FIELD_LABEL}>
+        {label}
+      </label>
+      <div className="relative">
+        <input
+          id={id}
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={richPlaceholder ? '' : placeholder}
+          autoComplete="off"
+          className={TEXT_INPUT}
+        />
+        {richPlaceholder && !value && (
+          <span
+            className="pointer-events-none absolute inset-0 truncate px-3 py-2 text-base text-slate-400"
+            aria-hidden="true"
+            dangerouslySetInnerHTML={{ __html: richPlaceholder }}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -62,14 +72,14 @@ export function DiagramDataCardFuerza({
 
   if (scenarioInfo.placeholder) {
     const placeholder = (
-      <p className="field-hint">
+      <p className={FIELD_HINT}>
         El escenario {scenarioInfo.label} esta en construccion y aparecera pronto.
       </p>
     );
     if (!showTitle) return placeholder;
     return (
-      <div className="card">
-        <h3>Datos del diagrama</h3>
+      <div className={`${CARD} flex w-full flex-col gap-2 p-6`}>
+        <h3 className="mb-2 text-base font-semibold text-slate-800">Datos del diagrama</h3>
         {placeholder}
       </div>
     );
@@ -170,7 +180,7 @@ export function DiagramDataCardFuerza({
         onUnitChange={() => {}}
       />
 
-      <button type="button" className="clear-button" onClick={onClear}>
+      <button type="button" className={CLEAR_BUTTON} onClick={onClear}>
         Borrar datos
       </button>
     </>
@@ -179,8 +189,8 @@ export function DiagramDataCardFuerza({
   if (!showTitle) return inputs;
 
   return (
-    <div className="card">
-      <h3>Datos del diagrama</h3>
+    <div className={`${CARD} flex w-full flex-col gap-2 p-6`}>
+      <h3 className="mb-2 text-base font-semibold text-slate-800">Datos del diagrama</h3>
       {inputs}
     </div>
   );

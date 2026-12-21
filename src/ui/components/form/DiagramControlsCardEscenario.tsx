@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { FuerzaElementId, ScenarioControls, ElementControls, ScenarioId, CoefficientElementId } from '../../../modules/fuerza/types.ts';
 import { identToHTML } from '../../../core/format.ts';
 import { ToggleSwitch } from '../shared/ToggleSwitch.tsx';
+import { CARD, FIELD_HINT } from '../shared/styles.ts';
 
 type ControlField = keyof ElementControls;
 
@@ -49,6 +50,9 @@ const ROWS_BY_SCENARIO: Record<ScenarioId, ControlRowDef[]> = {
   poleas: [],
 };
 
+const CELL = 'border-b border-slate-100 py-1.5 text-center';
+const HEADER_CELL = 'whitespace-nowrap py-2 text-center';
+
 interface ControlRowEscenarioProps {
   row: ControlRowDef;
   control: ElementControls;
@@ -84,11 +88,11 @@ function ControlRowEscenario({ row, control, onControlChange, disabled, reason }
   };
 
   return (
-    <div className="controls-row">
-      <span className="controls-cell element-label">
-        <span className="element-symbol" dangerouslySetInnerHTML={{ __html: richLabel }} />
+    <div className="col-span-full grid grid-cols-subgrid transition-colors hover:bg-slate-50">
+      <span className={`${CELL} text-sm font-medium text-slate-700`}>
+        <span dangerouslySetInnerHTML={{ __html: richLabel }} />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         <ToggleSwitch
           checked={control.showLabel}
           disabled={disabled || (!row.hasVector && false) || (row.hasVector && !showVector)}
@@ -97,7 +101,7 @@ function ControlRowEscenario({ row, control, onControlChange, disabled, reason }
           onChange={() => toggleLabel(!control.showLabel)}
         />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         <ToggleSwitch
           checked={control.showValue}
           disabled={disabled}
@@ -106,7 +110,7 @@ function ControlRowEscenario({ row, control, onControlChange, disabled, reason }
           onChange={() => toggleValue(!control.showValue)}
         />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         {row.hasVector ? (
           <ToggleSwitch
             checked={showVector}
@@ -116,7 +120,7 @@ function ControlRowEscenario({ row, control, onControlChange, disabled, reason }
             onChange={() => toggleVector(!showVector)}
           />
         ) : (
-          <span className="dim" aria-hidden="true">—</span>
+          <span className="text-slate-300" aria-hidden="true">—</span>
         )}
       </span>
     </div>
@@ -142,16 +146,16 @@ export function DiagramControlsCardEscenario({
 
   const table =
     groups.length === 0 ? (
-      <p className="field-hint">
+      <p className={FIELD_HINT}>
         Este escenario aun no tiene elementos configurables.
       </p>
     ) : (
-      <div className="controls-table controls-table--mruv controls-table--escenario">
-        <div className="controls-row controls-header">
-          <span className="controls-cell">Var</span>
-          <span className="controls-cell">Símbolo</span>
-          <span className="controls-cell">Valor</span>
-          <span className="controls-cell">Vector</span>
+      <div className="grid grid-cols-[60px_repeat(3,1fr)] text-xs">
+        <div className="col-span-full grid grid-cols-subgrid border-b border-slate-200 font-semibold text-slate-500">
+          <span className={HEADER_CELL}>Var</span>
+          <span className={HEADER_CELL}>Símbolo</span>
+          <span className={HEADER_CELL}>Valor</span>
+          <span className={HEADER_CELL}>Vector</span>
         </div>
         {groups.map((row) => {
           const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
@@ -176,8 +180,8 @@ export function DiagramControlsCardEscenario({
   if (!showTitle) return table;
 
   return (
-    <div className="card">
-      <h3>Elementos Escenario</h3>
+    <div className={`${CARD} flex w-full flex-col gap-2 p-6`}>
+      <h3 className="mb-2 text-base font-semibold text-slate-800">Elementos Escenario</h3>
       {table}
     </div>
   );

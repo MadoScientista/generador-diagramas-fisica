@@ -167,8 +167,8 @@ export function FuerzaGeneratorPage() {
   };
 
   return (
-    <div className="generator-page fuerza-page">
-      <section className="input-section">
+    <div className="grid gap-4 py-8 md:grid-cols-[320px_1fr]">
+      <section className="flex flex-col gap-4 stagger-children">
         <CollapsibleCard title="Datos del diagrama" open={openCard === 'datos'} onToggle={() => handleToggleCard('datos')}>
           <DiagramDataCardFuerza
             scenario={scenario}
@@ -213,7 +213,7 @@ export function FuerzaGeneratorPage() {
         </CollapsibleCard>
       </section>
 
-      <section className="diagram-section diagram-section--stretch">
+      <section className="flex min-w-0 flex-col gap-4 self-start">
         <DiagramSection
           svg={isPlaceholderScenario ? null : result.svg}
           dclSvg={isPlaceholderScenario ? null : result.dclSvg}

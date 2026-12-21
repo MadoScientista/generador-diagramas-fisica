@@ -4,10 +4,10 @@ import { Footer } from './Footer.tsx';
 
 export function PageLayout() {
   return (
-    <div className="page-layout">
+    <div className="flex min-h-screen flex-col">
       <NavBar />
-      <main className="page-content">
-        <div className="content-container">
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-[1300px] px-4 sm:px-8">
           <Outlet />
         </div>
       </main>

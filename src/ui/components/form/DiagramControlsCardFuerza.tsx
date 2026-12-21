@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { FuerzaDiagramControls, FuerzaElementId, ElementControls, ScenarioId } from '../../../modules/fuerza/types.ts';
 import { identToHTML } from '../../../core/format.ts';
 import { ToggleSwitch } from '../shared/ToggleSwitch.tsx';
+import { CARD, FIELD_HINT } from '../shared/styles.ts';
 
 type ControlField = keyof ElementControls;
 
@@ -45,6 +46,9 @@ const ROWS_BY_SCENARIO: Record<ScenarioId, ControlRowDef[]> = {
   poleas: [],
 };
 
+const CELL = 'border-b border-slate-100 py-1.5 text-center';
+const HEADER_CELL = 'whitespace-nowrap py-2 text-center';
+
 interface ControlRowFuerzaProps {
   row: ControlRowDef;
   control: ElementControls;
@@ -73,11 +77,11 @@ function ControlRowFuerza({ row, control, onControlChange, disabled, reason, ove
   };
 
   return (
-    <div className="controls-row">
-      <span className="controls-cell element-label">
-        <span className="element-symbol" dangerouslySetInnerHTML={{ __html: richLabel }} />
+    <div className="col-span-full grid grid-cols-subgrid transition-colors hover:bg-slate-50">
+      <span className={`${CELL} text-sm font-medium text-slate-700`}>
+        <span dangerouslySetInnerHTML={{ __html: richLabel }} />
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         {row.hasVector ? (
           <ToggleSwitch
             checked={showVector}
@@ -87,10 +91,10 @@ function ControlRowFuerza({ row, control, onControlChange, disabled, reason, ove
             onChange={() => toggleVector(!showVector)}
           />
         ) : (
-          <span className="controls-cell dim" aria-hidden="true">—</span>
+          <span className="text-slate-300" aria-hidden="true">—</span>
         )}
       </span>
-      <span className="controls-cell">
+      <span className={CELL}>
         <ToggleSwitch
           checked={showLabel}
           disabled={disabled || !showVector}
@@ -122,15 +126,15 @@ export function DiagramControlsCardFuerza({
 
   const table =
     groups.length === 0 ? (
-      <p className="field-hint">
+      <p className={FIELD_HINT}>
         Este escenario aun no tiene elementos configurables.
       </p>
     ) : (
-      <div className="controls-table controls-table--mruv controls-table--fuerza">
-        <div className="controls-row controls-header">
-          <span className="controls-cell">Var</span>
-          <span className="controls-cell">Vector</span>
-          <span className="controls-cell">Símbolo</span>
+      <div className="grid grid-cols-[60px_repeat(2,1fr)] text-xs">
+        <div className="col-span-full grid grid-cols-subgrid border-b border-slate-200 font-semibold text-slate-500">
+          <span className={HEADER_CELL}>Var</span>
+          <span className={HEADER_CELL}>Vector</span>
+          <span className={HEADER_CELL}>Símbolo</span>
         </div>
         {groups.map((row) => {
           const rowZero = row.zeroKey !== undefined && physicalZeros?.[row.zeroKey] === true;
@@ -160,8 +164,8 @@ export function DiagramControlsCardFuerza({
   if (!showTitle) return table;
 
   return (
-    <div className="card">
-      <h3>Elementos DCL</h3>
+    <div className={`${CARD} flex w-full flex-col gap-2 p-6`}>
+      <h3 className="mb-2 text-base font-semibold text-slate-800">Elementos DCL</h3>
       {table}
     </div>
   );

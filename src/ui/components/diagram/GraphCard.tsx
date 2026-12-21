@@ -1,5 +1,6 @@
 import { useExportSVG } from '../../../hooks/useExportSVG.ts';
 import { CollapsibleCard } from '../shared/CollapsibleCard.tsx';
+import { EXPORT_BUTTON } from '../shared/styles.ts';
 
 interface GraphCardProps {
   title: string;
@@ -13,9 +14,9 @@ export function GraphCard({ title, svg, filename, defaultOpen = false }: GraphCa
 
   return (
     <CollapsibleCard title={title} defaultOpen={defaultOpen}>
-      <div className="graph-card-body">
-        <div className="graph-svg-container" dangerouslySetInnerHTML={{ __html: svg }} />
-        <button onClick={exportSVG} className="export-button">
+      <div className="flex flex-col gap-3">
+        <div className="flex w-full justify-center [&_svg]:h-[400px] [&_svg]:w-[400px]" dangerouslySetInnerHTML={{ __html: svg }} />
+        <button onClick={exportSVG} className={`${EXPORT_BUTTON} self-start`}>
           Exportar
         </button>
       </div>

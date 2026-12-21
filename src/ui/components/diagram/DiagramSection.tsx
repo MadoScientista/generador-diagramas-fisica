@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useExportSVG } from '../../../hooks/useExportSVG.ts';
 import { useExportPNG } from '../../../hooks/useExportPNG.ts';
+import { EXPORT_BUTTON } from '../shared/styles.ts';
 
 interface GraphTab {
   id: string;
@@ -37,6 +38,20 @@ interface DiagramSectionProps {
   exportButtons?: ExportAction[];
 }
 
+const VIEW_TAB =
+  'cursor-pointer rounded-full px-5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600';
+const VIEW_TAB_ACTIVE = 'bg-white text-slate-900 shadow-sm';
+const VIEW_TAB_IDLE = 'text-slate-500 hover:text-slate-800';
+
+const SUB_TAB =
+  'cursor-pointer -mb-px border-b-2 px-4 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600';
+const SUB_TAB_ACTIVE = 'border-sky-600 font-semibold text-sky-700';
+const SUB_TAB_IDLE =
+  'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900';
+
+const PLACEHOLDER = 'flex min-h-[440px] flex-1 flex-col items-center justify-center gap-1 p-8 text-center text-sm text-slate-500';
+const SVG_PANE = 'flex flex-1 [&>div]:h-full [&>div]:w-full [&_svg]:h-full [&_svg]:w-full';
+
 function pngName(name: string): string {
   return name.replace(/\.svg$/i, '.png');
 }
@@ -44,7 +59,7 @@ function pngName(name: string): string {
 function DiagramExportButton({ label, svg, filename }: ExportAction) {
   const { exportPNG, isReady } = useExportPNG(svg, filename);
   return (
-    <button onClick={exportPNG} disabled={!isReady} className="export-button">
+    <button onClick={exportPNG} disabled={!isReady} className={EXPORT_BUTTON}>
       {label}
     </button>
   );
@@ -140,14 +155,14 @@ export function DiagramSection({
   );
 
   return (
-    <div className="diagram-section-card">
-      <div className="card-header">
-        <div className="view-switcher-inner" role="tablist" aria-label="Modo de visualización">
+    <div className="flex w-full flex-1 animate-rise flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm motion-reduce:animate-none">
+      <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+        <div className="flex rounded-full border border-slate-200 bg-slate-100 p-1" role="tablist" aria-label="Modo de visualización">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === 'diagram'}
-            className={`view-tab${activeTab === 'diagram' ? ' active' : ''}`}
+            className={`${VIEW_TAB} ${activeTab === 'diagram' ? VIEW_TAB_ACTIVE : VIEW_TAB_IDLE}`}
             onClick={() => setActiveTab('diagram')}
             onKeyDown={handleViewTabKeyDown}
           >
@@ -157,24 +172,24 @@ export function DiagramSection({
             type="button"
             role="tab"
             aria-selected={activeTab === 'graphs'}
-            className={`view-tab${activeTab === 'graphs' ? ' active' : ''}`}
+            className={`${VIEW_TAB} ${activeTab === 'graphs' ? VIEW_TAB_ACTIVE : VIEW_TAB_IDLE}`}
             onClick={() => setActiveTab('graphs')}
             onKeyDown={handleViewTabKeyDown}
           >
             {graphsTabLabel}
           </button>
         </div>
-        <div className="export-actions">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           {activeTab === 'diagram' && exportButtons && exportButtons.length > 0 ? (
             exportButtons.map((action) => (
               <DiagramExportButton key={action.label} {...action} />
             ))
           ) : (
             <>
-              <button onClick={handleExportSVG} disabled={isExportDisabled} className="export-button">
+              <button onClick={handleExportSVG} disabled={isExportDisabled} className={EXPORT_BUTTON}>
                 Exportar SVG
               </button>
-              <button onClick={handleExportPNG} disabled={isExportDisabled} className="export-button">
+              <button onClick={handleExportPNG} disabled={isExportDisabled} className={EXPORT_BUTTON}>
                 Exportar PNG
               </button>
             </>
@@ -182,10 +197,14 @@ export function DiagramSection({
         </div>
       </div>
 
-      <div className="card-body">
+      <div className="flex flex-1 flex-col">
         {activeTab === 'diagram' ? (
           <>
-            <div className="sub-tabs" role={scenarioTabs ? 'tablist' : undefined} aria-label={scenarioTabs ? 'Escenario' : undefined}>
+            <div
+              className="flex flex-wrap gap-1 border-b border-slate-200 px-5"
+              role={scenarioTabs ? 'tablist' : undefined}
+              aria-label={scenarioTabs ? 'Escenario' : undefined}
+            >
               {scenarioTabs ? (
                 scenarioTabs.map((tab) => (
                   <button
@@ -193,7 +212,7 @@ export function DiagramSection({
                     type="button"
                     role="tab"
                     aria-selected={tab.id === activeScenario}
-                    className={`sub-tab${tab.id === activeScenario ? ' active' : ''}`}
+                    className={`${SUB_TAB} ${tab.id === activeScenario ? SUB_TAB_ACTIVE : SUB_TAB_IDLE}`}
                     onClick={() => onScenarioChange?.(tab.id)}
                     onKeyDown={(e) => handleScenarioTabKeyDown(e, tab.id)}
                   >
@@ -201,55 +220,55 @@ export function DiagramSection({
                   </button>
                 ))
               ) : (
-                <span className="sub-tab active sub-tab--label">Vista previa</span>
+                <span className={`${SUB_TAB} ${SUB_TAB_ACTIVE} cursor-default`}>Vista previa</span>
               )}
             </div>
             {error ? (
-              <div className="diagram-section-placeholder placeholder-error">
+              <div className={`${PLACEHOLDER} text-rose-600`}>
                 <p>{error}</p>
-                {errorDetail && <p className="diagram-error-detail">{errorDetail}</p>}
+                {errorDetail && <p className="mt-2 text-xs text-rose-500">{errorDetail}</p>}
               </div>
             ) : placeholder ? (
-              <div className="diagram-section-placeholder">
+              <div className={PLACEHOLDER}>
                 <p>{placeholder}</p>
               </div>
             ) : !svg ? (
-              <div className="diagram-section-placeholder">
+              <div className={PLACEHOLDER}>
                 <p>Ajusta los valores para generar el diagrama</p>
               </div>
             ) : dclSvg ? (
-              <div className="diagram-section-body">
-                <div className="diagram-section-split">
-                  <div className="diagram-section-svg">
+              <div className="flex min-h-[440px] flex-1 flex-col p-4">
+                <div className="flex flex-1 flex-col gap-4 md:flex-row">
+                  <div className={`${SVG_PANE} overflow-hidden rounded-xl border border-slate-200 p-1`}>
                     <div dangerouslySetInnerHTML={{ __html: svg! }} />
                   </div>
-                  <div className="diagram-section-svg">
+                  <div className={`${SVG_PANE} overflow-hidden rounded-xl border border-slate-200 p-1`}>
                     <div dangerouslySetInnerHTML={{ __html: dclSvg }} />
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="diagram-section-body">
-                <div className="diagram-section-svg">
+              <div className="flex min-h-[440px] flex-1 flex-col p-4">
+                <div className={SVG_PANE}>
                   <div dangerouslySetInnerHTML={{ __html: svg }} />
                 </div>
               </div>
             )}
           </>
         ) : graphs.length === 0 ? (
-          <div className="diagram-section-placeholder">
+          <div className={PLACEHOLDER}>
             <p>{noGraphsMessage}</p>
           </div>
         ) : (
           <>
-            <div className="sub-tabs" role="tablist" aria-label="Tipo de gráfico">
+            <div className="flex flex-wrap gap-1 border-b border-slate-200 px-5" role="tablist" aria-label="Tipo de gráfico">
               {graphs.map((g) => (
                 <button
                   key={g.id}
                   type="button"
                   role="tab"
                   aria-selected={g.id === activeGraphTab}
-                  className={`sub-tab${g.id === activeGraphTab ? ' active' : ''}`}
+                  className={`${SUB_TAB} ${g.id === activeGraphTab ? SUB_TAB_ACTIVE : SUB_TAB_IDLE}`}
                   onClick={() => setActiveGraphTab(g.id)}
                   onKeyDown={(e) => handleSubTabKeyDown(e, g.id)}
                 >
@@ -258,8 +277,11 @@ export function DiagramSection({
               ))}
             </div>
             {activeGraph && (
-              <div className="graph-panel-body">
-                <div className="graph-svg-container" dangerouslySetInnerHTML={{ __html: activeGraph.svg }} />
+              <div className="flex justify-center p-4">
+                <div
+                  className="flex w-full justify-center [&_svg]:h-[400px] [&_svg]:w-[400px]"
+                  dangerouslySetInnerHTML={{ __html: activeGraph.svg }}
+                />
               </div>
             )}
           </>

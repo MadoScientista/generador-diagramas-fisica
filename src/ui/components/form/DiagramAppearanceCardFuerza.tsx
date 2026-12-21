@@ -1,4 +1,5 @@
 import type { CharacterType, GroundType } from '../../../core/types.ts';
+import { FIELD_LABEL, SELECT_INPUT } from '../shared/styles.ts';
 
 interface DiagramAppearanceCardFuerzaProps {
   massType: CharacterType;
@@ -50,11 +51,14 @@ export function DiagramAppearanceCardFuerza({
   onGroundChange,
 }: DiagramAppearanceCardFuerzaProps) {
   return (
-    <div className="appearance-card">
-      <div className="appearance-field">
-        <label htmlFor="mass-select">Masa</label>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="mass-select" className={FIELD_LABEL}>
+          Masa
+        </label>
         <select
           id="mass-select"
+          className={SELECT_INPUT}
           value={massType}
           onChange={(e) => onMassTypeChange(e.target.value as CharacterType)}
         >
@@ -63,10 +67,13 @@ export function DiagramAppearanceCardFuerza({
           ))}
         </select>
       </div>
-      <div className="appearance-field">
-        <label htmlFor="actor-select-1">Actor 1</label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="actor-select-1" className={FIELD_LABEL}>
+          Actor 1
+        </label>
         <select
           id="actor-select-1"
+          className={SELECT_INPUT}
           value={actorType}
           onChange={(e) => onActorTypeChange(e.target.value as CharacterType)}
         >
@@ -75,10 +82,13 @@ export function DiagramAppearanceCardFuerza({
           ))}
         </select>
       </div>
-      <div className="appearance-field">
-        <label htmlFor="actor-select-2">Actor 2</label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="actor-select-2" className={FIELD_LABEL}>
+          Actor 2
+        </label>
         <select
           id="actor-select-2"
+          className={SELECT_INPUT}
           value={actorType2}
           onChange={(e) => onActorType2Change(e.target.value as CharacterType)}
         >
@@ -87,10 +97,13 @@ export function DiagramAppearanceCardFuerza({
           ))}
         </select>
       </div>
-      <div className="appearance-field">
-        <label htmlFor="ground-select-fuerza">Suelo</label>
+      <div className="flex flex-col gap-2">
+        <label htmlFor="ground-select-fuerza" className={FIELD_LABEL}>
+          Suelo
+        </label>
         <select
           id="ground-select-fuerza"
+          className={SELECT_INPUT}
           value={ground}
           onChange={(e) => onGroundChange(e.target.value as GroundType)}
         >

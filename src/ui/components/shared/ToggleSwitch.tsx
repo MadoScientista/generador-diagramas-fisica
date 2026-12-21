@@ -15,10 +15,17 @@ export function ToggleSwitch({ checked, disabled, label, title, onChange }: Togg
       aria-label={label}
       title={title}
       disabled={disabled}
-      className={checked ? 'toggle-switch on' : 'toggle-switch'}
+      className={`relative h-[18px] w-[30px] shrink-0 cursor-pointer rounded-full p-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:opacity-35 ${
+        checked ? 'bg-sky-600' : 'bg-slate-300'
+      }`}
       onClick={onChange}
     >
-      <span className="toggle-knob" aria-hidden="true" />
+      <span
+        aria-hidden="true"
+        className={`absolute left-0.5 top-0.5 h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform duration-150 ${
+          checked ? 'translate-x-3' : ''
+        }`}
+      />
     </button>
   );
 }

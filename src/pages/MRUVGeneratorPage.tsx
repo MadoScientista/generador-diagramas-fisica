@@ -90,8 +90,8 @@ export function MRUVGeneratorPage() {
   };
 
   return (
-    <div className="generator-page mruv-page">
-      <section className="input-section">
+    <div className="grid gap-4 py-8 md:grid-cols-[320px_1fr]">
+      <section className="flex flex-col gap-4 stagger-children">
         <CollapsibleCard title="Datos del diagrama" open={openCard === 'datos'} onToggle={() => handleToggleCard('datos')}>
           <DiagramDataCardMRUV
             values={values}
@@ -127,7 +127,7 @@ export function MRUVGeneratorPage() {
         </CollapsibleCard>
       </section>
 
-      <section className="diagram-section diagram-section--stretch">
+      <section className="flex min-w-0 flex-col gap-4 self-start md:self-stretch">
         <DiagramSection
           svg={result.svg}
           error={result.error}

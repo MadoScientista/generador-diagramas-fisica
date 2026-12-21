@@ -1,5 +1,6 @@
 import { identToHTML } from '../../../core/format.ts';
 import { UnitSelect } from './UnitSelect.tsx';
+import { FIELD_LABEL, TEXT_INPUT } from '../shared/styles.ts';
 
 interface InputWithUnitProps {
   id: string;
@@ -27,10 +28,12 @@ export function InputWithUnit({
   const richPlaceholder = identToHTML(placeholder);
 
   return (
-    <div className="form-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="input-with-unit">
-        <div className="input-wrap">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className={FIELD_LABEL}>
+        {label}
+      </label>
+      <div className="grid grid-cols-[1fr_auto]">
+        <div className="relative">
           <input
             id={id}
             type="text"
@@ -39,17 +42,17 @@ export function InputWithUnit({
             placeholder={richPlaceholder ? '' : placeholder}
             disabled={disabled}
             autoComplete="off"
+            className={`${TEXT_INPUT} rounded-r-none border-r-0 focus:z-10`}
           />
           {richPlaceholder && !value && (
-            <span className="input-rich-placeholder" aria-hidden="true" dangerouslySetInnerHTML={{ __html: richPlaceholder }} />
+            <span
+              className="pointer-events-none absolute inset-0 truncate px-3 py-2 text-base text-slate-400"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: richPlaceholder }}
+            />
           )}
         </div>
-        <UnitSelect
-          value={unit}
-          units={units}
-          onChange={onUnitChange}
-          disabled={disabled}
-        />
+        <UnitSelect value={unit} units={units} onChange={onUnitChange} disabled={disabled} />
       </div>
     </div>
   );

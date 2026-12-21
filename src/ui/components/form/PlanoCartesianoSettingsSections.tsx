@@ -1,5 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ToggleSwitch } from '../shared/ToggleSwitch.tsx';
+import { SELECT_INPUT } from '../shared/styles.ts';
 import { PLANO_COLOR_OPTIONS } from '../../../modules/plano-cartesiano/defaults.ts';
 import type {
   PlanoCartesianoSettings,
@@ -28,11 +29,14 @@ const BACKGROUND_OPTIONS: { value: PlaneBackground; label: string }[] = [
   { value: 'transparent', label: 'Transparente' },
 ];
 
+const SUBTITLE = 'text-xs font-semibold uppercase tracking-wider text-slate-500';
+const SUBTITLE_BLOCK = `${SUBTITLE} mt-4 border-t border-slate-200 pt-3 first:mt-0`;
+
 function SettingRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="settings-row">
-      <span className="settings-row-label">{label}</span>
-      <div className="settings-row-control">{children}</div>
+    <div className="flex items-center justify-between gap-2">
+      <span className="text-sm text-slate-700">{label}</span>
+      <div className="flex items-center">{children}</div>
     </div>
   );
 }
@@ -48,7 +52,7 @@ function ColorField({
 }) {
   return (
     <SettingRow label={label}>
-      <div className="color-options" role="radiogroup" aria-label={label}>
+      <div className="flex gap-1.5" role="radiogroup" aria-label={label}>
         {PLANO_COLOR_OPTIONS.map((c) => {
           const selected = value === c.value;
           return (
@@ -59,11 +63,16 @@ function ColorField({
               aria-checked={selected}
               aria-label={c.label}
               title={c.label}
-              className={`color-option${selected ? ' selected' : ''}`}
-              style={{ '--swatch': c.value } as CSSProperties}
+              className="relative h-[22px] w-[22px] cursor-pointer rounded-full p-0 transition duration-150 hover:scale-105 hover:ring-2 hover:ring-slate-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 active:scale-90 motion-reduce:transition-none"
+              style={{ backgroundColor: c.value }}
               onClick={() => onChange(c.value)}
             >
-              <span className="color-option-check" aria-hidden="true">
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 flex items-center justify-center text-xs leading-none text-white transition duration-150 motion-reduce:transition-none ${
+                  selected ? 'scale-100 opacity-100' : 'scale-50 opacity-0'
+                }`}
+              >
                 ✓
               </span>
             </button>
@@ -89,7 +98,7 @@ function PillSelector<T extends string | number>({
 }) {
   return (
     <SettingRow label={label}>
-      <div className="settings-pills" role="radiogroup" aria-label={label}>
+      <div className="flex gap-0.5 rounded-full bg-slate-100 p-0.5" role="radiogroup" aria-label={label}>
         {options.map((o) => {
           const selected = value === o.value;
           return (
@@ -99,10 +108,14 @@ function PillSelector<T extends string | number>({
               role="radio"
               aria-checked={selected}
               aria-label={o.ariaLabel ?? o.label}
-              className={`settings-pill${selected ? ' selected' : ''}`}
+              className={`flex-1 cursor-pointer whitespace-nowrap rounded-full px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 ${
+                selected
+                  ? 'bg-sky-600 font-medium text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-white/70'
+              }`}
               onClick={() => onChange(o.value)}
             >
-              <span className={symbolic ? 'settings-pill-symbol' : undefined}>{o.label}</span>
+              <span className={symbolic ? 'font-mono text-base leading-none tracking-wider' : undefined}>{o.label}</span>
             </button>
           );
         })}
@@ -146,10 +159,16 @@ function NumberStepper({
     return result;
   };
   return (
-    <div className={`number-stepper${compact ? ' number-stepper--compact' : ''}`}>
+    <div
+      className={`flex items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white transition focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20 ${
+        compact ? 'w-[120px]' : 'w-full'
+      }`}
+    >
       <button
         type="button"
-        className="number-stepper-btn"
+        className={`shrink-0 cursor-pointer bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-slate-50 ${
+          compact ? 'w-[30px]' : 'w-[38px]'
+        }`}
         onClick={() => onChange(String(clamp(current - step)))}
         disabled={min !== undefined && current <= min}
         aria-label={`Disminuir ${ariaLabel}`}
@@ -166,10 +185,15 @@ function NumberStepper({
         onChange={(e) => onChange(e.target.value)}
         autoComplete="off"
         aria-label={ariaLabel}
+        className={`no-spinner w-full flex-1 border-x border-slate-300 bg-transparent text-center text-slate-900 focus:outline-none ${
+          compact ? 'px-1 py-1.5 text-sm' : 'px-1 py-2 text-base'
+        }`}
       />
       <button
         type="button"
-        className="number-stepper-btn"
+        className={`shrink-0 cursor-pointer bg-slate-50 text-slate-600 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-600 disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-slate-50 ${
+          compact ? 'w-[30px]' : 'w-[38px]'
+        }`}
         onClick={() => onChange(String(clamp(current + step)))}
         disabled={max !== undefined && current >= max}
         aria-label={`Aumentar ${ariaLabel}`}
@@ -192,16 +216,17 @@ function AxisRangeFields({
   onChange: (patch: Partial<AxisSettings>) => void;
 }) {
   return (
-    <div className="axis-range-group">
-      <div className="axis-range-group-head">
-        <label htmlFor={`${prefix}-min`}>Min</label>
-        <label htmlFor={`${prefix}-max`}>Max</label>
-        <label htmlFor={`${prefix}-step`}>Paso</label>
+    <div className="mt-1.5 flex flex-col gap-2">
+      <div className="grid grid-cols-3">
+        <label htmlFor={`${prefix}-min`} className="text-center text-[0.72rem] font-medium uppercase tracking-wider text-slate-500">Min</label>
+        <label htmlFor={`${prefix}-max`} className="text-center text-[0.72rem] font-medium uppercase tracking-wider text-slate-500">Max</label>
+        <label htmlFor={`${prefix}-step`} className="text-center text-[0.72rem] font-medium uppercase tracking-wider text-slate-500">Paso</label>
       </div>
-      <div className="axis-range-group-fields">
+      <div className="grid h-9 grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-lg border border-slate-300 bg-white transition hover:border-slate-400 focus-within:border-sky-500 focus-within:ring-2 focus-within:ring-sky-500/20">
         <input
           id={`${prefix}-min`}
           type="number"
+          className="no-spinner h-full w-full border-none bg-transparent text-center font-mono text-sm tabular-nums text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none"
           value={settings.min}
           onChange={(e) => onChange({ min: e.target.value })}
           autoComplete="off"
@@ -209,6 +234,7 @@ function AxisRangeFields({
         <input
           id={`${prefix}-max`}
           type="number"
+          className="no-spinner h-full w-full border-none bg-transparent text-center font-mono text-sm tabular-nums text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none"
           value={settings.max}
           onChange={(e) => onChange({ max: e.target.value })}
           autoComplete="off"
@@ -216,6 +242,7 @@ function AxisRangeFields({
         <input
           id={`${prefix}-step`}
           type="number"
+          className="no-spinner h-full w-full border-none bg-transparent text-center font-mono text-sm tabular-nums text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none"
           min={0}
           max={maxStep}
           value={settings.step}
@@ -237,17 +264,18 @@ function AxisLabelField({
   onChange: (patch: Partial<AxisSettings>) => void;
 }) {
   return (
-    <div className="axis-label-group">
-      <div className="axis-label-field">
-        <label htmlFor={`${prefix}-label`}>Etiqueta del eje</label>
-        <input
-          id={`${prefix}-label`}
-          type="text"
-          value={settings.label}
-          onChange={(e) => onChange({ label: e.target.value })}
-          autoComplete="off"
-        />
-      </div>
+    <div className="mt-1.5 flex flex-col gap-2">
+      <label htmlFor={`${prefix}-label`} className="text-[0.72rem] font-medium uppercase tracking-wider text-slate-500">
+        Etiqueta del eje
+      </label>
+      <input
+        id={`${prefix}-label`}
+        type="text"
+        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm text-slate-900 transition-colors hover:border-slate-400 focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
+        value={settings.label}
+        onChange={(e) => onChange({ label: e.target.value })}
+        autoComplete="off"
+      />
     </div>
   );
 }
@@ -302,9 +330,9 @@ export function GeneralSection({
 }) {
   return (
     <>
-      <h4 className="settings-subtitle">Ejes</h4>
+      <h4 className={SUBTITLE_BLOCK}>Ejes</h4>
       <AxesSection settings={axes} onChange={onChange} />
-      <h4 className="settings-subtitle">Cuadrícula</h4>
+      <h4 className={SUBTITLE_BLOCK}>Cuadrícula</h4>
       <GridSection settings={grid} onChange={onChange} />
     </>
   );
@@ -344,8 +372,8 @@ export function AxesCardSection({
 }) {
   return (
     <>
-      <div className="settings-subtitle-row">
-        <h4 className="settings-subtitle">Eje X</h4>
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-200 pt-3 first:mt-0">
+        <h4 className={SUBTITLE}>Eje X</h4>
         <ToggleSwitch
           checked={xAxis.visible}
           label="Mostrar eje X"
@@ -353,8 +381,8 @@ export function AxesCardSection({
         />
       </div>
       <AxisSection axis="xAxis" settings={xAxis} onChange={onChange} />
-      <div className="settings-subtitle-row">
-        <h4 className="settings-subtitle">Eje Y</h4>
+      <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
+        <h4 className={SUBTITLE}>Eje Y</h4>
         <ToggleSwitch
           checked={yAxis.visible}
           label="Mostrar eje Y"
@@ -392,7 +420,7 @@ export function AppearanceSection({
       </SettingRow>
       <SettingRow label="Fondo del plano">
         <select
-          className="settings-select"
+          className={SELECT_INPUT}
           value={settings.background}
           onChange={(e) => onChange('appearance', { background: e.target.value as PlaneBackground })}
           aria-label="Fondo del plano"
