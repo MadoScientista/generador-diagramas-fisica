@@ -31,6 +31,13 @@ export function formatValue(value: number): string {
 }
 
 function parseIdentifier(prefix: string): TextSegment[] {
+  const indexed = /^([PTm])(\d+)$/.exec(prefix);
+  if (indexed) {
+    return [
+      { text: indexed[1], dy: 0, fontSize: 14 },
+      { text: indexed[2], dy: 4, fontSize: 10 },
+    ];
+  }
   switch (prefix) {
     case 'xi':
       return [
@@ -89,6 +96,10 @@ export interface LabelSegments {
 }
 
 export function identToHTML(ident: string): string | null {
+  const indexed = /^([PTm])(\d+)$/.exec(ident);
+  if (indexed) {
+    return `${indexed[1]}<sub>${indexed[2]}</sub>`;
+  }
   switch (ident) {
     case 'xi':
       return 'x<sub>i</sub>';

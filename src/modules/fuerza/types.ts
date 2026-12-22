@@ -28,6 +28,47 @@ export interface AppliedForce {
   angle: number;
 }
 
+export interface VerticalResolvedVars {
+  masses: number[];
+  weights: number[];
+  tensions: number[];
+  totalMass: number;
+  a: number;
+  sumF: number;
+}
+
+export interface VerticalControlsState {
+  P: ElementControls[];
+  T: ElementControls[];
+  m: ElementControls[];
+  g: ElementControls;
+  sumF: ElementControls;
+}
+
+export interface VerticalDclControlsState {
+  P: ElementControls[];
+  T: ElementControls[];
+  sumF: ElementControls;
+}
+
+export type VerticalDataKind = 'T' | 'm';
+export type VerticalSceneGroup = 'P' | 'T' | 'm' | 'g' | 'sumF';
+export type VerticalDclGroup = 'P' | 'T' | 'sumF';
+
+export interface VerticalSceneZeros {
+  P: boolean[];
+  T: boolean[];
+  m: boolean[];
+  g: boolean;
+  sumF: boolean;
+}
+
+export interface VerticalDclZeros {
+  P: boolean[];
+  T: boolean[];
+  sumF: boolean;
+}
+
 export interface FuerzaScenarioInfo {
   id: ScenarioId;
   label: string;
@@ -55,10 +96,9 @@ export const FUERZA_SCENARIOS: Record<ScenarioId, FuerzaScenarioInfo> = {
   'cuerpo-colgado': {
     id: 'cuerpo-colgado',
     label: 'Vertical',
-    description: 'Bloque suspendido de una cuerda vertical, con aceleracion vertical opcional. Proximamente.',
+    description: 'Cuerpo colgado en equilibrio estático (a = 0) por una o varias cuerdas, con masas y tensiones múltiples.',
     requiredFields: [],
     rows: [],
-    placeholder: true,
   },
   'plano-inclinado': {
     id: 'plano-inclinado',
@@ -104,6 +144,29 @@ export function defaultScenarioControlsFor(_scenario: ScenarioId): ScenarioContr
   };
 }
 
+export function defaultVerticalSceneControls(pCount = 1, tCount = 1, mCount = 1): VerticalControlsState {
+  return {
+    P: Array.from({ length: pCount }, () => ({ showLabel: true, showValue: true, showVector: true })),
+    T: Array.from({ length: tCount }, () => ({ showLabel: true, showValue: true, showVector: true })),
+    m: Array.from({ length: mCount }, () => ({ showLabel: true, showValue: true })),
+    g: { showLabel: true, showValue: true },
+    sumF: { showLabel: false, showValue: false, showVector: false },
+  };
+}
+
+export function defaultVerticalDclControls(pCount = 1, tCount = 1): VerticalDclControlsState {
+  return {
+    P: Array.from({ length: pCount }, () => ({ showLabel: true, showValue: true, showVector: true })),
+    T: Array.from({ length: tCount }, () => ({ showLabel: true, showValue: true, showVector: true })),
+    sumF: { showLabel: false, showValue: false, showVector: false },
+  };
+}
+
+export interface VerticalRawInput {
+  masses: Array<number | undefined>;
+  tensions: Array<number | undefined>;
+}
+
 export interface FuerzaSolveInput {
   scenario: ScenarioId;
   m: number;
@@ -119,6 +182,7 @@ export interface FuerzaSolveInput {
   mUnit: MassUnit;
   FUnit: ForceUnit;
   aUnit: AccelerationUnit;
+  vertical?: VerticalRawInput;
 }
 
 export interface FuerzaResolvedVars {
@@ -139,6 +203,7 @@ export interface FuerzaResolvedVars {
   theta: number;
   muK: number;
   muS: number;
+  vertical?: VerticalResolvedVars;
 }
 
 export interface FuerzaResult {
@@ -164,6 +229,8 @@ export interface FuerzaResult {
   aUnit: AccelerationUnit;
   controls?: FuerzaDiagramControls;
   scenarioControls?: ScenarioControls;
+  vertical?: VerticalResolvedVars;
+  verticalSceneControls?: VerticalControlsState;
   massType?: CharacterType;
   actorType?: CharacterType;
   actorType2?: CharacterType;
@@ -193,6 +260,8 @@ export interface FuerzaDiagramModel {
   aUnit: AccelerationUnit;
   controls: FuerzaDiagramControls;
   scenarioControls: ScenarioControls;
+  vertical?: VerticalResolvedVars;
+  verticalSceneControls?: VerticalControlsState;
   massType: CharacterType;
   actorType: CharacterType;
   actorType2: CharacterType;

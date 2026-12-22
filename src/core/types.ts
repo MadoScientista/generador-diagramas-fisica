@@ -54,6 +54,10 @@ export type SemanticRole =
   | 'label-Py'
   | 'label-muK'
   | 'label-muS'
+  | `label-P${number}`
+  | `label-T${number}`
+  | `label-m${number}`
+  | 'label-g'
   | 'custom';
 export type VectorType = 'velocity' | 'acceleration' | 'force' | 'electric-field';
 export type Layer = 'ground' | 'background' | 'axis' | 'positions' | 'character' | 'vectors' | 'displacement' | 'labels';
@@ -121,6 +125,7 @@ export interface LabelNode extends NodeBase {
   text: string;
   segments: TextSegment[];
   semanticRole: SemanticRole;
+  textAnchor?: 'start' | 'middle' | 'end';
 }
 
 export interface DisplacementArrowNode extends NodeBase {
@@ -140,6 +145,20 @@ export interface SurfaceNode extends NodeBase {
   angle: number;
 }
 
+export interface CeilingNode extends NodeBase {
+  type: 'ceiling';
+}
+
+export interface CableNode extends NodeBase {
+  type: 'cable';
+  index: number;
+  count: number;
+}
+
+export interface BaseNode extends NodeBase {
+  type: 'base';
+}
+
 export interface GroupNode extends NodeBase {
   type: 'group';
   children: SceneGraphNode[];
@@ -156,6 +175,9 @@ export type SceneGraphNode =
   | DisplacementArrowNode
   | GroundNode
   | SurfaceNode
+  | CeilingNode
+  | CableNode
+  | BaseNode
   | GroupNode;
 
 export interface Point {

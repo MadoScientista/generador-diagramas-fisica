@@ -2,7 +2,16 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { usePhysicsEngineFuerza } from './usePhysicsEngineFuerza.ts';
 import type { PipelineResult, CharacterType, GroundType } from '../core/types.ts';
 import type { MassUnit, ForceUnit, AccelerationUnit } from '../core/units.ts';
-import type { FuerzaDiagramControls, ScenarioControls, ScenarioId, FuerzaFieldKey, FuerzaResolvedVars } from '../modules/fuerza/types.ts';
+import type {
+  FuerzaDiagramControls,
+  ScenarioControls,
+  ScenarioId,
+  FuerzaFieldKey,
+  FuerzaResolvedVars,
+  VerticalDataKind,
+  VerticalControlsState,
+  VerticalDclControlsState,
+} from '../modules/fuerza/types.ts';
 import { FUERZA_SCENARIOS } from '../modules/fuerza/types.ts';
 
 type FuerzaEngineResult = PipelineResult & { dclSvg?: string };
@@ -14,7 +23,9 @@ export function useFuerzaDiagram(
   massType: CharacterType = 'caja-rectangular',
   actorType: CharacterType = 'empujando-1',
   actorType2: CharacterType = 'tirando-1',
-  ground: GroundType = 'line'
+  ground: GroundType = 'line',
+  verticalSceneControls?: VerticalControlsState,
+  verticalDclControls?: VerticalDclControlsState
 ) {
   const { engine } = usePhysicsEngineFuerza();
 
@@ -27,6 +38,8 @@ export function useFuerzaDiagram(
   const [theta, setTheta] = useState('');
   const [a, setA] = useState('');
   const [g, setG] = useState('9.8');
+  const [vM, setVM] = useState<string[]>(['1']);
+  const [vT, setVT] = useState<string[]>(['']);
   const [mUnit, setMUnit] = useState<MassUnit>('kg');
   const [FUnit, setFUnit] = useState<ForceUnit>('N');
   const [aUnit, setAUnit] = useState<AccelerationUnit>('m/s^2');
@@ -59,6 +72,8 @@ export function useFuerzaDiagram(
     setTheta('');
     setA('');
     setG('9.8');
+    setVM(['1']);
+    setVT(['']);
     setMUnit('kg');
     setFUnit('N');
     setAUnit('m/s^2');
@@ -80,14 +95,30 @@ export function useFuerzaDiagram(
       g,
     };
 
+    const isVertical = scenario === 'cuerpo-colgado';
+    if (isVertical) {
+      vM.forEach((value, i) => { rawInput[`m${i + 1}`] = value; });
+      vT.forEach((value, i) => { rawInput[`T${i + 1}`] = value; });
+    }
+
     const prev = prevUnitsRef.current;
-    if (mUnit !== prev.mUnit) { rawInput.m = ''; }
-    if (FUnit !== prev.FUnit) { rawInput.F = ''; }
+    if (mUnit !== prev.mUnit) {
+      rawInput.m = '';
+      if (isVertical) {
+        vM.forEach((_, i) => { rawInput[`m${i + 1}`] = ''; });
+      }
+    }
+    if (FUnit !== prev.FUnit) {
+      rawInput.F = '';
+      if (isVertical) {
+        vT.forEach((_, i) => { rawInput[`T${i + 1}`] = ''; });
+      }
+    }
     if (aUnit !== prev.aUnit) { rawInput.a = ''; }
     prevUnitsRef.current = { mUnit, FUnit, aUnit };
 
     return rawInput;
-  }, [m, F, F2, alpha2, muK, muS, theta, a, g, mUnit, FUnit, aUnit]);
+  }, [m, F, F2, alpha2, muK, muS, theta, a, g, vM, vT, mUnit, FUnit, aUnit, scenario]);
 
   const runEngine = useCallback(() => {
     if (FUERZA_SCENARIOS[scenario].placeholder) {
@@ -107,6 +138,8 @@ export function useFuerzaDiagram(
       aUnit,
       controls,
       scenarioControls,
+      verticalSceneControls,
+      verticalDclControls,
       massType,
       actorType,
       actorType2,
@@ -120,7 +153,7 @@ export function useFuerzaDiagram(
     }
 
     setResult(res as FuerzaEngineResult);
-  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, scenarioControls, massType, actorType, actorType2, ground]);
+  }, [buildInput, engine, scenario, mUnit, FUnit, aUnit, controls, scenarioControls, verticalSceneControls, verticalDclControls, massType, actorType, actorType2, ground]);
 
   const handleChange = useCallback((field: FuerzaFieldKey, value: string) => {
     if (field === 'm') setM(value);
@@ -137,6 +170,24 @@ export function useFuerzaDiagram(
     setG(value);
   }, []);
 
+  const handleVerticalChange = useCallback((kind: VerticalDataKind, index: number, value: string) => {
+    const setter = kind === 'm' ? setVM : setVT;
+    setter((prev) => prev.map((item, i) => (i === index ? value : item)));
+  }, []);
+
+  const addVerticalItem = useCallback((kind: VerticalDataKind) => {
+    const setter = kind === 'm' ? setVM : setVT;
+    setter((prev) => [...prev, '']);
+  }, []);
+
+  const removeVerticalItem = useCallback((kind: VerticalDataKind, index: number) => {
+    const setter = kind === 'm' ? setVM : setVT;
+    setter((prev) => {
+      if (prev.length <= 1 || index <= 0 || index >= prev.length) return prev;
+      return prev.filter((_, i) => i !== index);
+    });
+  }, []);
+
   const handleUnitChange = useCallback(
     (unitKind: 'mUnit' | 'FUnit' | 'aUnit', value: string) => {
       if (unitKind === 'mUnit') setMUnit(value as MassUnit);
@@ -150,15 +201,19 @@ export function useFuerzaDiagram(
     const id = setTimeout(() => runEngine(), 0);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m, F, F2, alpha2, muK, muS, theta, a, g, mUnit, FUnit, aUnit, controls, scenarioControls, massType, actorType, actorType2, scenario, ground]);
+  }, [m, F, F2, alpha2, muK, muS, theta, a, g, vM, vT, mUnit, FUnit, aUnit, controls, scenarioControls, verticalSceneControls, verticalDclControls, massType, actorType, actorType2, scenario, ground]);
 
   return {
     values: { m, F, F2, alpha2, muK, muS, theta, a, g },
+    verticalValues: { T: vT, m: vM },
     resolvedValues,
     units: { mUnit, FUnit, aUnit },
     result: { svg, dclSvg, error, errorDetail },
     handleChange,
     handleGChange,
+    handleVerticalChange,
+    addVerticalItem,
+    removeVerticalItem,
     handleUnitChange,
     clearAll,
     allFilled,

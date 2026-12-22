@@ -136,6 +136,25 @@ function renderVector(node: PositionedNode): string {
     <polygon points="${tri}" fill="black" />`;
 }
 
+function renderCeiling(node: PositionedNode): string {
+  const { position, boundingBox } = node;
+  return `
+    <line x1="${position.x}" y1="${position.y}" x2="${position.x + boundingBox.width}" y2="${position.y}" stroke="black" stroke-width="3" />`;
+}
+
+function renderCable(node: PositionedNode): string {
+  const { position, boundingBox } = node;
+  const length = boundingBox.height || 0;
+  return `
+    <line x1="${position.x}" y1="${position.y}" x2="${position.x}" y2="${position.y + length}" stroke="black" stroke-width="2" />`;
+}
+
+function renderBase(node: PositionedNode): string {
+  const { position, boundingBox } = node;
+  return `
+    <rect x="${position.x}" y="${position.y}" width="${boundingBox.width}" height="${boundingBox.height}" rx="2" fill="#d9b382" stroke="#8a6a43" stroke-width="1.5" />`;
+}
+
 function renderSurface(node: PositionedNode): string {
   const { position, boundingBox } = node;
   const x = position.x;
@@ -196,9 +215,10 @@ function renderLabel(node: PositionedNode): string {
 
   const segments = originalNode.segments;
   const tspans = renderSegments(segments);
+  const textAnchor = originalNode.textAnchor ?? 'middle';
 
   return `
-    <text x="${x}" y="${y}" font-family="Inter, Roboto, sans-serif" font-size="14" fill="black" text-anchor="middle">${tspans}</text>`;
+    <text x="${x}" y="${y}" font-family="Inter, Roboto, sans-serif" font-size="14" fill="black" text-anchor="${textAnchor}">${tspans}</text>`;
 }
 
 function escapeXml(str: string): string {
@@ -233,6 +253,15 @@ export function render(layoutScene: LayoutScene): string {
         break;
       case 'surface':
         elements.push(renderSurface(pn));
+        break;
+      case 'ceiling':
+        elements.push(renderCeiling(pn));
+        break;
+      case 'cable':
+        elements.push(renderCable(pn));
+        break;
+      case 'base':
+        elements.push(renderBase(pn));
         break;
       case 'axis':
         elements.push(renderAxis(pn));

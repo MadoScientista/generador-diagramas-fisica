@@ -33,6 +33,218 @@ const FREE_ACCEL_PERP_OFFSET = 90;
 const ACTOR_GAP = 0;
 const BELOW_SURFACE_OFFSET = 20;
 const ABOVE_MASS_OFFSET = 15;
+const VERTICAL_CEILING_Y = 16;
+const VERTICAL_TOP_MIN = 26;
+const VERTICAL_BOTTOM_MARGIN = 20;
+const VERTICAL_BASE_HEIGHT = 8;
+const VERTICAL_BASE_EXTRA = 30;
+const VERTICAL_VECTOR_GAP = 30;
+const VERTICAL_MAX_VECTOR_LENGTH = 80;
+const VERTICAL_MIN_VECTOR_LENGTH = 24;
+const VERTICAL_CABLE_STROKE_HALF = 1.5;
+const VERTICAL_INFO_BOTTOM_OFFSET = 50;
+const VERTICAL_INFO_RIGHT_MARGIN = 16;
+const VERTICAL_INFO_LINE_HEIGHT = 18;
+
+interface VerticalSlot {
+  startX: number;
+  startY: number;
+  rotation: number;
+  length: number;
+}
+
+interface VerticalLabelSlot {
+  x: number;
+  y: number;
+  anchor: 'start' | 'middle' | 'end';
+}
+
+interface VerticalGeometry {
+  charX: number;
+  charY: number;
+  charW: number;
+  charH: number;
+  baseX: number;
+  baseY: number;
+  baseW: number;
+  baseVisible: boolean;
+  ceilingY: number;
+  cablePositions: Array<{ x: number; startY: number; length: number }>;
+  vectorSlots: Map<string, VerticalSlot>;
+  labelSlots: Map<string, VerticalLabelSlot>;
+}
+
+function buildVerticalGeometry(
+  nodes: SceneGraphNode[],
+  charW: number,
+  charH: number,
+  viewportWidth: number,
+  viewportHeight: number,
+): VerticalGeometry {
+  const centerX = viewportWidth / 2;
+  const tNodes = nodes
+    .filter((n): n is VectorNode => n.type === 'vector' && /^vector-T\d+$/.test(n.id))
+    .sort((a, b) => Number(a.id.replace('vector-T', '')) - Number(b.id.replace('vector-T', '')));
+  const pNodes = nodes
+    .filter((n): n is VectorNode => n.type === 'vector' && /^vector-P\d+$/.test(n.id))
+    .sort((a, b) => Number(a.id.replace('vector-P', '')) - Number(b.id.replace('vector-P', '')));
+  const sumFNode = nodes.find((n): n is VectorNode => n.type === 'vector' && n.id === 'vector-sumF');
+  const sumFVisible = Boolean(sumFNode?.visible);
+  const sumFUp = sumFNode ? sumFNode.orientation === 'up' : true;
+  const cableNodes = nodes.filter((n) => n.type === 'cable').length;
+  const baseVisible = nodes.some((n) => n.type === 'base' && n.visible) || cableNodes >= 2;
+
+  const upCount = sumFVisible ? (sumFUp ? 1 : 0) : (tNodes.length > 0 ? 1 : 0);
+  const downCount = sumFVisible ? (sumFUp ? 0 : 1) : pNodes.length;
+  const totalVectors = upCount + downCount;
+  const baseH = baseVisible ? VERTICAL_BASE_HEIGHT : 0;
+  const usable = viewportHeight - VERTICAL_TOP_MIN - VERTICAL_BOTTOM_MARGIN - charH - baseH;
+  const vectorLength = totalVectors > 0
+    ? Math.min(VERTICAL_MAX_VECTOR_LENGTH, Math.max(VERTICAL_MIN_VECTOR_LENGTH, usable / totalVectors))
+    : VERTICAL_MAX_VECTOR_LENGTH;
+
+  const usedVectors = totalVectors * vectorLength;
+  const extra = Math.max(0, usable - usedVectors);
+  const charY = VERTICAL_TOP_MIN + upCount * vectorLength + extra / 2;
+  const charX = (viewportWidth - charW) / 2;
+  const baseW = charW + VERTICAL_BASE_EXTRA * 2;
+  const baseX = centerX - baseW / 2;
+  const baseY = charY + charH;
+  const bodyBottom = baseVisible ? baseY + baseH : charY + charH;
+
+  const maxTensionIndex = tNodes.reduce(
+    (max, node) => Math.max(max, Number(node.id.replace('vector-T', ''))),
+    0,
+  );
+  const cableCount = Math.max(cableNodes, maxTensionIndex, 1);
+  const cablePositions: Array<{ x: number; startY: number; length: number }> = [];
+  const cableEndY = baseVisible ? baseY : charY;
+  if (cableCount === 1) {
+    cablePositions.push({ x: centerX, startY: VERTICAL_CEILING_Y, length: Math.max(0, cableEndY - VERTICAL_CEILING_Y) });
+  } else {
+    for (let i = 0; i < cableCount; i++) {
+      const x = baseX + (i / (cableCount - 1)) * baseW;
+      cablePositions.push({ x, startY: VERTICAL_CEILING_Y, length: Math.max(0, cableEndY - VERTICAL_CEILING_Y) });
+    }
+  }
+
+  const vectorSlots = new Map<string, VerticalSlot>();
+  const labelSlots = new Map<string, VerticalLabelSlot>();
+  const placedTensionLabels: Array<{ x1: number; x2: number; y1: number; y2: number }> = [];
+
+  tNodes.forEach((node) => {
+    const cableIdx = Math.max(0, Number(node.id.replace('vector-T', '')) - 1);
+    const cableX = cablePositions[cableIdx]?.x ?? centerX;
+    const overlapsMass =
+      cableX + VERTICAL_CABLE_STROKE_HALF >= charX &&
+      cableX - VERTICAL_CABLE_STROKE_HALF <= charX + charW;
+    const startY = overlapsMass ? charY : baseY;
+    vectorSlots.set(node.id, { startX: cableX, startY, rotation: 270, length: vectorLength });
+
+    const suffix = node.id.replace('vector-', '');
+    const labelId = `label-${suffix}`;
+    const labelNode = nodes.find((n) => n.type === 'label' && n.id === labelId);
+    const labelText = labelNode && labelNode.type === 'label' ? labelNode.text : suffix;
+    const labelX = cableX + VERTICAL_VECTOR_GAP;
+    const estW = Math.max(24, labelText.length * 7.2);
+    let labelY = startY - vectorLength / 2 + 5;
+
+    if (
+      labelX < charX + charW + 4 &&
+      labelX + estW > charX - 4 &&
+      labelY + 4 > charY - 2 &&
+      labelY - 12 < bodyBottom + 2
+    ) {
+      labelY = charY - 10;
+    }
+
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const bx1 = labelX;
+      const bx2 = labelX + estW;
+      const by1 = labelY - 12;
+      const by2 = labelY + 4;
+      const collides = placedTensionLabels.some(
+        (b) => bx1 < b.x2 + 4 && bx2 > b.x1 - 4 && by1 < b.y2 + 2 && by2 > b.y1 - 2,
+      );
+      if (!collides) break;
+      const nextY = labelY - 16;
+      if (nextY - 12 < VERTICAL_TOP_MIN) break;
+      labelY = nextY;
+    }
+
+    labelY = Math.max(VERTICAL_TOP_MIN + 12, Math.min(viewportHeight - VERTICAL_BOTTOM_MARGIN, labelY));
+    if (labelNode?.visible) {
+      placedTensionLabels.push({ x1: labelX, x2: labelX + estW, y1: labelY - 12, y2: labelY + 4 });
+    }
+    labelSlots.set(labelId, {
+      x: labelX,
+      y: labelY,
+      anchor: 'start',
+    });
+  });
+
+  pNodes.forEach((node, i) => {
+    const startY = bodyBottom + i * vectorLength;
+    vectorSlots.set(node.id, { startX: centerX, startY, rotation: 90, length: vectorLength });
+    const suffix = node.id.replace('vector-', '');
+    labelSlots.set(`label-${suffix}`, {
+      x: centerX - VERTICAL_VECTOR_GAP,
+      y: bodyBottom + (i + 0.5) * vectorLength + 5,
+      anchor: 'end',
+    });
+  });
+
+  if (sumFNode) {
+    const up = sumFUp;
+    const startY = up ? charY : bodyBottom;
+    vectorSlots.set(sumFNode.id, {
+      startX: centerX,
+      startY,
+      rotation: up ? 270 : 90,
+      length: vectorLength,
+    });
+    labelSlots.set('label-sumF', {
+      x: up ? centerX + VERTICAL_VECTOR_GAP : centerX - VERTICAL_VECTOR_GAP,
+      y: up ? charY - vectorLength / 2 + 5 : bodyBottom + vectorLength / 2 + 5,
+      anchor: up ? 'start' : 'end',
+    });
+  }
+
+  const rightX = viewportWidth - VERTICAL_INFO_RIGHT_MARGIN;
+  const massLabels = nodes
+    .filter((n) => n.type === 'label' && n.visible && (/^label-m\d+$/.test(n.id) || n.id === 'label-g'))
+    .sort((a, b) => {
+      if (a.id === 'label-g') return 1;
+      if (b.id === 'label-g') return -1;
+      return Number(a.id.replace('label-m', '')) - Number(b.id.replace('label-m', ''));
+    });
+  const preferredStartY = charY + charH + VERTICAL_INFO_BOTTOM_OFFSET;
+  const maxStartY =
+    viewportHeight - VERTICAL_BOTTOM_MARGIN - Math.max(0, massLabels.length - 1) * VERTICAL_INFO_LINE_HEIGHT;
+  const startY = Math.min(preferredStartY, maxStartY);
+  massLabels.forEach((node, i) => {
+    labelSlots.set(node.id, {
+      x: rightX,
+      y: startY + i * VERTICAL_INFO_LINE_HEIGHT,
+      anchor: 'end',
+    });
+  });
+
+  return {
+    charX,
+    charY,
+    charW,
+    charH,
+    baseX,
+    baseY,
+    baseW,
+    baseVisible,
+    ceilingY: VERTICAL_CEILING_Y,
+    cablePositions,
+    vectorSlots,
+    labelSlots,
+  };
+}
 
 export interface LayoutOptions {
   viewportWidth?: number;
@@ -44,6 +256,9 @@ function getLayer(node: SceneGraphNode): Layer {
   switch (node.type) {
     case 'ground':
     case 'surface':
+    case 'ceiling':
+    case 'cable':
+    case 'base':
       return 'ground';
     case 'axis':
       return 'axis';
@@ -300,6 +515,10 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
   const positioned: PositionedNode[] = [];
   const { w: charW, h: charH } = getCharDimensions(nodes);
   const actorPositions = new Map<string, { cx: number; cy: number; w: number; h: number }>();
+  const isVerticalScene = nodes.some((n) => n.type === 'ceiling');
+  const verticalGeo = isVerticalScene
+    ? buildVerticalGeometry(nodes, charW, charH, viewportWidth, viewportHeight)
+    : null;
 
   const hasGround = nodes.some(
     (n): n is GroundNode => n.type === 'ground' && n.visible && n.groundType !== 'line'
@@ -343,6 +562,29 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
         break;
       }
 
+      case 'ceiling': {
+        pos = { x: 24, y: verticalGeo?.ceilingY ?? VERTICAL_CEILING_Y };
+        w = viewportWidth - 48;
+        break;
+      }
+
+      case 'cable': {
+        const cable = verticalGeo?.cablePositions[node.index];
+        pos = cable ? { x: cable.x, y: cable.startY } : { x: viewportWidth / 2, y: verticalGeo?.ceilingY ?? VERTICAL_CEILING_Y };
+        h = cable?.length ?? 0;
+        break;
+      }
+
+      case 'base': {
+        pos = {
+          x: verticalGeo?.baseX ?? viewportWidth / 2,
+          y: verticalGeo?.baseY ?? AXIS_Y,
+        };
+        w = verticalGeo?.baseW ?? charW + VERTICAL_BASE_EXTRA * 2;
+        h = VERTICAL_BASE_HEIGHT;
+        break;
+      }
+
       case 'axis':
         pos = { x: groundX, y: axisY };
         w = AXIS_LINE_WIDTH;
@@ -383,6 +625,12 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
           });
           break;
         }
+        if (verticalGeo) {
+          pos = { x: verticalGeo.charX, y: verticalGeo.charY };
+          w = verticalGeo.charW;
+          h = verticalGeo.charH;
+          break;
+        }
         const charPosition = charNode.position;
         const cx = charPosition === 'final'
           ? getFinalScreenX(nodes, posMap)
@@ -395,6 +643,13 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
 
       case 'vector': {
         if (isFuerzaVector(node)) {
+          const verticalSlot = verticalGeo?.vectorSlots.get(node.id);
+          if (verticalSlot) {
+            pos = { x: verticalSlot.startX, y: verticalSlot.startY };
+            w = verticalSlot.length;
+            rotation = verticalSlot.rotation;
+            break;
+          }
           const g = computeFuerzaVectorGeometry(node as VectorNode, charW, charH, viewportWidth, groundOffset, actorPositions);
           pos = { x: g.startX, y: g.startY };
           w = g.length;
@@ -437,6 +692,11 @@ export function layout(sceneGraph: SceneGraph, options: LayoutOptions = {}): Lay
       }
 
       case 'label': {
+        const verticalLabel = verticalGeo?.labelSlots.get(node.id);
+        if (verticalLabel) {
+          pos = { x: verticalLabel.x, y: verticalLabel.y };
+          break;
+        }
         const ix = getInitialScreenX(nodes, posMap);
         const fx = getFinalScreenX(nodes, posMap);
         let labelX = ix;

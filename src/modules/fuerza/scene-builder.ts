@@ -1,6 +1,7 @@
 import type { SceneGraph, SceneGraphNode, SemanticRole } from '../../core/types.ts';
 import { buildLabelSegments, buildSymbolValueSegments } from '../../core/format.ts';
 import type { FuerzaDiagramModel, ScenarioId } from './types.ts';
+import { defaultVerticalSceneControls } from './types.ts';
 
 function mkLabel(
   id: string,
@@ -42,8 +43,196 @@ function computeAnchor(angleDeg: number): 'top' | 'bottom' | 'left' | 'right' {
   return 'bottom';
 }
 
+function mkVerticalLabel(
+  id: string,
+  semanticRole: SemanticRole,
+  showLabel: boolean,
+  showValue: boolean,
+  value: number,
+  unit: string,
+  textAnchor: 'start' | 'end',
+): SceneGraphNode[] {
+  const prefix = id.replace('label-', '');
+  const { segments, text } = buildLabelSegments(prefix, showValue, value, unit);
+  return [{ id, type: 'label', visible: showLabel, text, segments, semanticRole, textAnchor }];
+}
+
+function buildVerticalScene(model: FuerzaDiagramModel): SceneGraph {
+  const v = model.vertical!;
+  const controls =
+    model.verticalSceneControls ??
+    defaultVerticalSceneControls(v.weights.length, v.tensions.length, v.masses.length);
+  const FUnit = model.FUnit;
+  const cableCount = Math.max(v.tensions.length, 1);
+  const showBase = cableCount >= 2;
+  const sumFVectorActive = controls.sumF.showVector === true;
+  const showSumF = Math.abs(v.sumF) > 1e-9;
+  const sumFUp = v.sumF >= 0;
+
+  const children: SceneGraphNode[] = [];
+
+  children.push({
+    id: 'ceiling',
+    type: 'ceiling',
+    visible: true,
+  });
+
+  for (let i = 0; i < cableCount; i++) {
+    children.push({
+      id: `cable-${i + 1}`,
+      type: 'cable',
+      index: i,
+      count: cableCount,
+      visible: true,
+    });
+  }
+
+  if (showBase) {
+    children.push({
+      id: 'base',
+      type: 'base',
+      visible: true,
+    });
+  }
+
+  children.push({
+    id: 'block',
+    type: 'character',
+    visible: true,
+    orientation: 'none',
+    characterType: model.massType,
+  });
+
+  v.tensions.forEach((tension, i) => {
+    const ctrl = controls.T[i] ?? { showLabel: true, showValue: true, showVector: true };
+    const show = Math.abs(tension) > 1e-9;
+    if (!show) return;
+    children.push({
+      id: `vector-T${i + 1}`,
+      type: 'vector',
+      visible: (ctrl.showVector ?? true) && !sumFVectorActive,
+      vectorType: 'force',
+      orientation: 'up',
+      anchor: 'top',
+      magnitude: tension,
+    });
+  });
+
+  v.weights.forEach((weight, i) => {
+    const ctrl = controls.P[i] ?? { showLabel: true, showValue: true, showVector: true };
+    const show = Math.abs(weight) > 1e-9;
+    if (!show) return;
+    children.push({
+      id: `vector-P${i + 1}`,
+      type: 'vector',
+      visible: (ctrl.showVector ?? true) && !sumFVectorActive,
+      vectorType: 'force',
+      orientation: 'down',
+      anchor: 'bottom',
+      magnitude: weight,
+    });
+  });
+
+  children.push({
+    id: 'vector-sumF',
+    type: 'vector',
+    visible: (controls.sumF.showVector ?? false) && showSumF,
+    vectorType: 'force',
+    orientation: sumFUp ? 'up' : 'down',
+    anchor: sumFUp ? 'top' : 'bottom',
+    resultant: true,
+    magnitude: Math.abs(v.sumF),
+  });
+
+  v.tensions.forEach((tension, i) => {
+    const ctrl = controls.T[i] ?? { showLabel: true, showValue: true, showVector: true };
+    if (Math.abs(tension) <= 1e-9) return;
+    const role: SemanticRole = `label-T${i + 1}`;
+    children.push(
+      ...mkVerticalLabel(
+        `label-T${i + 1}`,
+        role,
+        ctrl.showLabel && !sumFVectorActive,
+        ctrl.showValue,
+        tension,
+        FUnit,
+        'start'
+      )
+    );
+  });
+
+  v.weights.forEach((weight, i) => {
+    const ctrl = controls.P[i] ?? { showLabel: true, showValue: true, showVector: true };
+    if (Math.abs(weight) <= 1e-9) return;
+    const role: SemanticRole = `label-P${i + 1}`;
+    children.push(
+      ...mkVerticalLabel(
+        `label-P${i + 1}`,
+        role,
+        ctrl.showLabel && !sumFVectorActive,
+        ctrl.showValue,
+        weight,
+        FUnit,
+        'end'
+      )
+    );
+  });
+
+  v.masses.forEach((mass, i) => {
+    const ctrl = controls.m[i] ?? { showLabel: true, showValue: true };
+    const role: SemanticRole = `label-m${i + 1}`;
+    children.push(
+      ...mkVerticalLabel(
+        `label-m${i + 1}`,
+        role,
+        ctrl.showLabel,
+        ctrl.showValue,
+        mass,
+        model.mUnit,
+        'end'
+      )
+    );
+  });
+
+  children.push(
+    ...mkVerticalLabel(
+      'label-g',
+      'label-g',
+      controls.g.showLabel,
+      controls.g.showValue,
+      model.g,
+      'm/s^2',
+      'end'
+    )
+  );
+
+  if (showSumF) {
+    children.push(
+      ...mkVerticalLabel(
+        'label-sumF',
+        'label-sumF',
+        controls.sumF.showLabel,
+        controls.sumF.showValue,
+        v.sumF,
+        FUnit,
+        sumFUp ? 'start' : 'end'
+      )
+    );
+  }
+
+  return {
+    id: 'scene',
+    type: 'scene',
+    visible: true,
+    children,
+  };
+}
+
 export function buildFuerzaScene(model: FuerzaDiagramModel): SceneGraph {
   const { scenario, scenarioControls, theta } = model;
+  if (scenario === 'cuerpo-colgado' && model.vertical) {
+    return buildVerticalScene(model);
+  }
   const FUnit = model.FUnit;
   const sc = scenarioControls;
 

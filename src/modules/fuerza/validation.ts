@@ -13,14 +13,20 @@ const LABELS: Record<string, string> = {
   a: 'a',
 };
 
+const DYNAMIC_FIELD = /^[PTm]\d+$/;
+
 export function validateFuerza(input: Record<string, string>): ValidationResult {
   const errors: ValidationError[] = [];
 
-  for (const field of FIELDS) {
+  const dynamicFields = Object.keys(input).filter((key) => DYNAMIC_FIELD.test(key));
+  const fieldsToValidate = [...FIELDS, ...dynamicFields];
+
+  for (const field of fieldsToValidate) {
     const value = input[field]?.trim();
     if (value === undefined || value === '') continue;
     if (isNaN(Number(value))) {
-      errors.push({ field, message: `${LABELS[field]} debe ser un numero.` });
+      const label = LABELS[field] ?? field;
+      errors.push({ field, message: `${label} debe ser un numero.` });
     }
   }
 

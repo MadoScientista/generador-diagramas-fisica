@@ -9,8 +9,25 @@ import { CollapsibleCard } from '../ui/components/shared/CollapsibleCard.tsx';
 import { DiagramSection, type ScenarioTab } from '../ui/components/diagram/DiagramSection.tsx';
 import { FrictionVsAppliedForceGraph } from '../ui/components/diagram/graphs/FrictionVsAppliedForceGraph.tsx';
 import type { CharacterType, GroundType } from '../core/types.ts';
-import type { ScenarioId, ScenarioControls, FuerzaElementId } from '../modules/fuerza/types.ts';
-import { defaultControlsFor, defaultScenarioControlsFor } from '../modules/fuerza/types.ts';
+import type {
+  ScenarioId,
+  ScenarioControls,
+  FuerzaElementId,
+  ElementControls,
+  VerticalControlsState,
+  VerticalDclControlsState,
+  VerticalSceneGroup,
+  VerticalDclGroup,
+  VerticalDataKind,
+  VerticalSceneZeros,
+  VerticalDclZeros,
+} from '../modules/fuerza/types.ts';
+import {
+  defaultControlsFor,
+  defaultScenarioControlsFor,
+  defaultVerticalSceneControls,
+  defaultVerticalDclControls,
+} from '../modules/fuerza/types.ts';
 
 const DEFAULT_SCENARIO: ScenarioId = 'superficie-horizontal';
 
@@ -22,6 +39,9 @@ const SCENARIO_TABS: ScenarioTab[] = [
   { id: 'plano-inclinado', label: 'Plano inclinado' },
   { id: 'poleas', label: 'Poleas' },
 ];
+
+const TEMPLATE_WITH_VECTOR: ElementControls = { showLabel: true, showValue: true, showVector: true };
+const TEMPLATE_WITHOUT_VECTOR: ElementControls = { showLabel: true, showValue: true };
 
 export function FuerzaGeneratorPage() {
   const [scenario, setScenario] = useState<ScenarioId>(DEFAULT_SCENARIO);
@@ -83,6 +103,136 @@ export function FuerzaGeneratorPage() {
     []
   );
 
+  const [verticalSceneControls, setVerticalSceneControls] = useState<VerticalControlsState>(() =>
+    defaultVerticalSceneControls()
+  );
+  const [verticalDclControls, setVerticalDclControls] = useState<VerticalDclControlsState>(() =>
+    defaultVerticalDclControls()
+  );
+  const savedVerticalSceneRef = useRef<{ P: ElementControls[]; T: ElementControls[] } | null>(null);
+  const savedVerticalDclRef = useRef<{ P: ElementControls[]; T: ElementControls[] } | null>(null);
+
+  const handleVerticalSceneControlChange = useCallback(
+    (group: VerticalSceneGroup, index: number, field: keyof ElementControls, value: boolean) => {
+      if (group === 'sumF' && field === 'showVector') {
+        if (value) {
+          setVerticalSceneControls((prev) => {
+            savedVerticalSceneRef.current = {
+              P: prev.P.map((c) => ({ ...c })),
+              T: prev.T.map((c) => ({ ...c })),
+            };
+            return {
+              ...prev,
+              P: prev.P.map((c) => ({ ...c, showVector: false, showLabel: false, showValue: false })),
+              T: prev.T.map((c) => ({ ...c, showVector: false, showLabel: false, showValue: false })),
+              sumF: { ...prev.sumF, showVector: true },
+            };
+          });
+        } else {
+          const saved = savedVerticalSceneRef.current;
+          setVerticalSceneControls((prev) => ({
+            ...prev,
+            P: prev.P.map((c, i) =>
+              saved?.P[i]
+                ? {
+                    ...c,
+                    showVector: saved.P[i].showVector,
+                    showLabel: saved.P[i].showLabel,
+                    showValue: saved.P[i].showValue,
+                  }
+                : c
+            ),
+            T: prev.T.map((c, i) =>
+              saved?.T[i]
+                ? {
+                    ...c,
+                    showVector: saved.T[i].showVector,
+                    showLabel: saved.T[i].showLabel,
+                    showValue: saved.T[i].showValue,
+                  }
+                : c
+            ),
+            sumF: { ...prev.sumF, showVector: false },
+          }));
+          savedVerticalSceneRef.current = null;
+        }
+        return;
+      }
+
+      setVerticalSceneControls((prev) => {
+        if (group === 'g') {
+          return { ...prev, g: { ...prev.g, [field]: value } };
+        }
+        if (group === 'sumF') {
+          return { ...prev, sumF: { ...prev.sumF, [field]: value } };
+        }
+        return {
+          ...prev,
+          [group]: prev[group].map((c, i) => (i === index ? { ...c, [field]: value } : c)),
+        };
+      });
+    },
+    []
+  );
+
+  const handleVerticalDclControlChange = useCallback(
+    (group: VerticalDclGroup, index: number, field: keyof ElementControls, value: boolean) => {
+      if (group === 'sumF' && field === 'showVector') {
+        if (value) {
+          setVerticalDclControls((prev) => {
+            savedVerticalDclRef.current = {
+              P: prev.P.map((c) => ({ ...c })),
+              T: prev.T.map((c) => ({ ...c })),
+            };
+            return {
+              ...prev,
+              P: prev.P.map((c) => ({ ...c, showVector: false, showLabel: false })),
+              T: prev.T.map((c) => ({ ...c, showVector: false, showLabel: false })),
+              sumF: { ...prev.sumF, showVector: true },
+            };
+          });
+        } else {
+          const saved = savedVerticalDclRef.current;
+          setVerticalDclControls((prev) => ({
+            ...prev,
+            P: prev.P.map((c, i) =>
+              saved?.P[i]
+                ? {
+                    ...c,
+                    showVector: saved.P[i].showVector,
+                    showLabel: saved.P[i].showLabel,
+                  }
+                : c
+            ),
+            T: prev.T.map((c, i) =>
+              saved?.T[i]
+                ? {
+                    ...c,
+                    showVector: saved.T[i].showVector,
+                    showLabel: saved.T[i].showLabel,
+                  }
+                : c
+            ),
+            sumF: { ...prev.sumF, showVector: false },
+          }));
+          savedVerticalDclRef.current = null;
+        }
+        return;
+      }
+
+      setVerticalDclControls((prev) => {
+        if (group === 'sumF') {
+          return { ...prev, sumF: { ...prev.sumF, [field]: value } };
+        }
+        return {
+          ...prev,
+          [group]: prev[group].map((c, i) => (i === index ? { ...c, [field]: value } : c)),
+        };
+      });
+    },
+    []
+  );
+
   const [massType, setMassType] = useState<CharacterType>('caja-rectangular');
   const [actorType, setActorType] = useState<CharacterType>('empujando-1');
   const [actorType2, setActorType2] = useState<CharacterType>('tirando-1');
@@ -93,25 +243,104 @@ export function FuerzaGeneratorPage() {
     setOpenCard((prev) => (prev === card ? null : card));
   }, []);
 
-  const handleScenarioChange = useCallback(
-    (next: ScenarioId) => {
-      setScenario(next);
-      resetControls(defaultControlsFor(next));
-      setScenarioControls(defaultScenarioControlsFor(next));
-    },
-    [resetControls]
-  );
-
   const {
     values,
+    verticalValues,
     resolvedValues,
     units,
     result,
     handleChange,
     handleGChange,
+    handleVerticalChange,
+    addVerticalItem,
+    removeVerticalItem,
     handleUnitChange,
     clearAll,
-  } = useFuerzaDiagram(controls, scenarioControls, scenario, massType, actorType, actorType2, ground);
+  } = useFuerzaDiagram(
+    controls,
+    scenarioControls,
+    scenario,
+    massType,
+    actorType,
+    actorType2,
+    ground,
+    verticalSceneControls,
+    verticalDclControls
+  );
+
+  const handleScenarioChange = useCallback(
+    (next: ScenarioId) => {
+      setScenario(next);
+      resetControls(defaultControlsFor(next));
+      setScenarioControls(defaultScenarioControlsFor(next));
+      setVerticalSceneControls(
+        defaultVerticalSceneControls(
+          verticalValues.m.length,
+          verticalValues.T.length,
+          verticalValues.m.length
+        )
+      );
+      setVerticalDclControls(
+        defaultVerticalDclControls(verticalValues.m.length, verticalValues.T.length)
+      );
+      savedVerticalSceneRef.current = null;
+      savedVerticalDclRef.current = null;
+    },
+    [
+      resetControls,
+      verticalValues.T.length,
+      verticalValues.m.length,
+    ]
+  );
+
+  const handleAddVerticalField = useCallback(
+    (kind: VerticalDataKind) => {
+      addVerticalItem(kind);
+      if (kind === 'T') {
+        setVerticalSceneControls((prev) => ({
+          ...prev,
+          T: [...prev.T, { ...TEMPLATE_WITH_VECTOR }],
+        }));
+        setVerticalDclControls((prev) => ({
+          ...prev,
+          T: [...prev.T, { ...TEMPLATE_WITH_VECTOR }],
+        }));
+      } else {
+        setVerticalSceneControls((prev) => ({
+          ...prev,
+          P: [...prev.P, { ...TEMPLATE_WITH_VECTOR }],
+          m: [...prev.m, { ...TEMPLATE_WITHOUT_VECTOR }],
+        }));
+        setVerticalDclControls((prev) => ({
+          ...prev,
+          P: [...prev.P, { ...TEMPLATE_WITH_VECTOR }],
+        }));
+      }
+    },
+    [addVerticalItem]
+  );
+
+  const handleRemoveVerticalField = useCallback(
+    (kind: VerticalDataKind, index: number) => {
+      removeVerticalItem(kind, index);
+      const removeAt = (list: ElementControls[]) =>
+        list.length > 1 && index > 0 && index < list.length
+          ? list.filter((_, i) => i !== index)
+          : list;
+      if (kind === 'T') {
+        setVerticalSceneControls((prev) => ({ ...prev, T: removeAt(prev.T) }));
+        setVerticalDclControls((prev) => ({ ...prev, T: removeAt(prev.T) }));
+      } else {
+        setVerticalSceneControls((prev) => ({
+          ...prev,
+          P: removeAt(prev.P),
+          m: removeAt(prev.m),
+        }));
+        setVerticalDclControls((prev) => ({ ...prev, P: removeAt(prev.P) }));
+      }
+    },
+    [removeVerticalItem]
+  );
 
   const physicalZeros = useMemo(() => {
     if (!resolvedValues) return undefined;
@@ -128,6 +357,27 @@ export function FuerzaGeneratorPage() {
       Py: resolvedValues.Py === 0,
     };
   }, [resolvedValues]);
+
+  const verticalZeros = useMemo<VerticalSceneZeros | undefined>(() => {
+    const v = resolvedValues?.vertical;
+    if (!v) return undefined;
+    return {
+      P: v.weights.map((weight) => Math.abs(weight) <= 1e-9),
+      T: v.tensions.map((tension) => Math.abs(tension) <= 1e-9),
+      m: v.masses.map((mass) => Math.abs(mass) <= 1e-9),
+      g: false,
+      sumF: Math.abs(v.sumF) <= 1e-9,
+    };
+  }, [resolvedValues]);
+
+  const verticalDclZeros = useMemo<VerticalDclZeros | undefined>(() => {
+    if (!verticalZeros) return undefined;
+    return {
+      P: verticalZeros.P,
+      T: verticalZeros.T,
+      sumF: verticalZeros.sumF,
+    };
+  }, [verticalZeros]);
 
   const frictionGraphSvg = useMemo(() => {
     if (scenario !== 'superficie-horizontal') return null;
@@ -153,7 +403,7 @@ export function FuerzaGeneratorPage() {
     ];
   }, [scenario, frictionGraphSvg]);
 
-  const isPlaceholderScenario = scenario === 'poleas' || scenario === 'plano-inclinado' || scenario === 'cuerpo-colgado';
+  const isPlaceholderScenario = scenario === 'poleas' || scenario === 'plano-inclinado';
 
   const handleClear = () => {
     clearAll();
@@ -164,6 +414,10 @@ export function FuerzaGeneratorPage() {
     setGround('grass');
     resetControls(defaultControlsFor(DEFAULT_SCENARIO));
     setScenarioControls(defaultScenarioControlsFor(DEFAULT_SCENARIO));
+    setVerticalSceneControls(defaultVerticalSceneControls());
+    setVerticalDclControls(defaultVerticalDclControls());
+    savedVerticalSceneRef.current = null;
+    savedVerticalDclRef.current = null;
   };
 
   return (
@@ -173,10 +427,14 @@ export function FuerzaGeneratorPage() {
           <DiagramDataCardFuerza
             scenario={scenario}
             values={values}
+            verticalValues={verticalValues}
             units={units}
             onValueChange={handleChange}
             onGChange={handleGChange}
             onUnitChange={handleUnitChange}
+            onVerticalValueChange={handleVerticalChange}
+            onAddVerticalField={handleAddVerticalField}
+            onRemoveVerticalField={handleRemoveVerticalField}
             onClear={handleClear}
             showTitle={false}
           />
@@ -187,6 +445,9 @@ export function FuerzaGeneratorPage() {
             onControlChange={handleScenarioControlChange}
             scenario={scenario}
             physicalZeros={physicalZeros}
+            verticalControls={verticalSceneControls}
+            verticalZeros={verticalZeros}
+            onVerticalControlChange={handleVerticalSceneControlChange}
             showTitle={false}
           />
         </CollapsibleCard>
@@ -196,6 +457,9 @@ export function FuerzaGeneratorPage() {
             onControlChange={handleControlChange}
             scenario={scenario}
             physicalZeros={physicalZeros}
+            verticalControls={verticalDclControls}
+            verticalZeros={verticalDclZeros}
+            onVerticalControlChange={handleVerticalDclControlChange}
             showTitle={false}
           />
         </CollapsibleCard>

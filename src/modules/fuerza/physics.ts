@@ -1,7 +1,126 @@
 import { toSI, fromSI } from '../../core/units.ts';
-import type { FuerzaSolveInput, FuerzaResolvedVars, AppliedForce } from './types.ts';
+import type { FuerzaSolveInput, FuerzaResolvedVars, AppliedForce, VerticalResolvedVars } from './types.ts';
 import { DEFAULT_G } from './types.ts';
 import { NewtonError, NewtonErrorCategory } from './errors.ts';
+
+const NO_FORCE: AppliedForce = { magnitude: 0, angle: 0 };
+
+function nearlyEqual(a: number, b: number): boolean {
+  return Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
+}
+
+function resolveVertical(input: FuerzaSolveInput): FuerzaResolvedVars {
+  const gSI = input.g ?? DEFAULT_G;
+  if (gSI <= 0) {
+    throw new NewtonError(NewtonErrorCategory.INVALID_DOMAIN, 'La gravedad debe ser estrictamente mayor que 0.', 'g');
+  }
+
+  const rawMasses = input.vertical?.masses ?? [];
+  const rawTensions = input.vertical?.tensions ?? [];
+
+  const massSI: number[] = [];
+  const weightSI: number[] = [];
+
+  for (let i = 0; i < rawMasses.length; i++) {
+    const mRaw = rawMasses[i];
+    if (mRaw === undefined) continue;
+
+    const mLabel = `m${i + 1}`;
+    const mKg = toSI(mRaw, input.mUnit, 'mass');
+    if (mKg <= 0) {
+      throw new NewtonError(NewtonErrorCategory.INVALID_DOMAIN, `La masa ${mLabel} debe ser estrictamente mayor que 0.`, mLabel);
+    }
+
+    massSI.push(mKg);
+    weightSI.push(mKg * gSI);
+  }
+
+  if (massSI.length === 0) {
+    throw new NewtonError(NewtonErrorCategory.INSUFFICIENT_INPUTS, 'Debe ingresar al menos una masa.', 'm1');
+  }
+
+  const totalMassSI = massSI.reduce((acc, value) => acc + value, 0);
+  const totalWeightSI = weightSI.reduce((acc, value) => acc + value, 0);
+
+  const tensionRaw: Array<number | undefined> = rawTensions.length > 0 ? rawTensions : [undefined];
+  const tensionsSI: Array<number | undefined> = tensionRaw.map((raw, i) => {
+    if (raw === undefined) return undefined;
+    const value = toSI(raw, input.FUnit, 'force');
+    if (value < 0) {
+      throw new NewtonError(
+        NewtonErrorCategory.INVALID_DOMAIN,
+        `La tension T${i + 1} no puede ser negativa: una cuerda solo transmite traccion.`,
+        `T${i + 1}`
+      );
+    }
+    return value;
+  });
+
+  const missingTensions = tensionsSI.filter((t) => t === undefined).length;
+  const sumKnownTensions = tensionsSI.reduce<number>((acc, t) => acc + (t ?? 0), 0);
+
+  const finalTensions = [...tensionsSI];
+
+  if (missingTensions === 0) {
+    if (!nearlyEqual(sumKnownTensions, totalWeightSI)) {
+      throw new NewtonError(
+        NewtonErrorCategory.EQUILIBRIUM_VIOLATION,
+        'La suma de las tensiones debe ser igual a la suma de los pesos (equilibrio estático).',
+        'T1'
+      );
+    }
+  } else {
+    const remaining = totalWeightSI - sumKnownTensions;
+    const tolerance = 1e-6 * Math.max(1, Math.abs(totalWeightSI));
+    if (remaining < -tolerance) {
+      throw new NewtonError(
+        NewtonErrorCategory.EQUILIBRIUM_VIOLATION,
+        'La suma de las tensiones supera la suma de los pesos (equilibrio estático).',
+        'T1'
+      );
+    }
+    const share = Math.max(0, remaining) / missingTensions;
+    for (let i = 0; i < finalTensions.length; i++) {
+      if (finalTensions[i] === undefined) finalTensions[i] = share;
+    }
+  }
+
+  const aSI = 0;
+  const sumFSI = 0;
+
+  const resolvedTensions = finalTensions.map((t) => t as number);
+  const sumTensionsSI = resolvedTensions.reduce<number>((acc, value) => acc + value, 0);
+
+  const vertical: VerticalResolvedVars = {
+    masses: massSI.map((value) => fromSI(value, input.mUnit, 'mass')),
+    weights: weightSI.map((value) => fromSI(value, input.FUnit, 'force')),
+    tensions: resolvedTensions.map((value) => fromSI(value, input.FUnit, 'force')),
+    totalMass: fromSI(totalMassSI, input.mUnit, 'mass'),
+    a: fromSI(aSI, input.aUnit, 'acceleration'),
+    sumF: fromSI(sumFSI, input.FUnit, 'force'),
+  };
+
+  return {
+    scenario: 'cuerpo-colgado',
+    m: vertical.totalMass,
+    g: input.g ?? DEFAULT_G,
+    P: fromSI(totalWeightSI, input.FUnit, 'force'),
+    N: 0,
+    F1: NO_FORCE,
+    F2: NO_FORCE,
+    FNetX: 0,
+    fr: 0,
+    T: fromSI(sumTensionsSI, input.FUnit, 'force'),
+    Px: 0,
+    Py: 0,
+    sumF: vertical.sumF,
+    a: vertical.a,
+    theta: 0,
+    muK: 0,
+    muS: 0,
+    vertical,
+  };
+}
 
 function toDisplayN(valueN: number, unit: FuerzaSolveInput['FUnit']): number {
   return fromSI(valueN, unit, 'force');
@@ -43,6 +162,10 @@ function resolveAppliedForces(
 export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
   const { scenario } = input;
 
+  if (scenario === 'cuerpo-colgado' && input.vertical !== undefined) {
+    return resolveVertical(input);
+  }
+
   const mKg = toSI(input.m, input.mUnit, 'mass');
   const gSI = input.g ?? DEFAULT_G;
 
@@ -64,7 +187,6 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
   }
 
   const P = mKg * gSI;
-  const NO_FORCE: AppliedForce = { magnitude: 0, angle: 0 };
 
   switch (scenario) {
     case 'superficie-horizontal': {
@@ -106,16 +228,9 @@ export function resolveFuerza(input: FuerzaSolveInput): FuerzaResolvedVars {
     }
 
     case 'cuerpo-colgado': {
-      const a = toSI(input.a ?? 0, input.aUnit, 'acceleration');
-      if (a < -gSI) {
-        throw new NewtonError(
-          NewtonErrorCategory.INVALID_DOMAIN,
-          'La aceleracion no puede ser menor que -g: la cuerda no puede empujar el cuerpo (tension negativa).',
-          'a'
-        );
-      }
-      const T = mKg * (gSI + a);
-      const sumF = mKg * a;
+      const a = 0;
+      const T = P;
+      const sumF = 0;
       return {
         scenario,
         m: input.m,
